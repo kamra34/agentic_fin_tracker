@@ -124,6 +124,13 @@ agentic_fin_tracker/
 - Phone layout with bottom navigation; installable as a web app
 - Sessions stay signed in through refresh tokens (`POST /api/auth/refresh`)
 
+### iPhone app (`mobile/`)
+- Expo (React Native) app that uses the same server and account as the website
+- Home, Month, Wealth and Settings tabs, and a + button that adds an expense from anywhere
+- The password is typed once; after that the app opens with Face ID, which can be switched off in the app's Settings
+- Amounts can be hidden, and are covered in the app switcher while the lock is on
+- Project notes, identifiers and how it ships to TestFlight: `mobile/AGENTS.md`
+
 ## API Endpoints
 
 ### Transactions
