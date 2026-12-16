@@ -66,6 +66,8 @@ function Loaded({ data }: { data: Overview }) {
 
   return (
     <>
+      <Standing data={data} />
+
       <Card>
         <Text style={{ color: theme.text2, fontSize: 14 }}>Left this month</Text>
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.hero, { color: left < 0 ? theme.down : theme.text }, NUM]}>
@@ -129,21 +131,6 @@ function Loaded({ data }: { data: Overview }) {
         </Card>
       ) : null}
 
-      {data.wealth.summary.account_count > 0 ? (
-        <Card>
-          <CardTitle>Savings and investments</CardTitle>
-          <View style={styles.stats}>
-            <Stat label="Net worth" value={money.round(data.wealth.summary.total_value)} />
-            <Stat
-              label="Return"
-              value={money.signed(data.wealth.summary.total_profit_loss)}
-              tone={data.wealth.summary.total_profit_loss >= 0 ? "up" : "down"}
-              detail={signedPercent(data.wealth.summary.profit_loss_percentage, 1)}
-            />
-          </View>
-        </Card>
-      ) : null}
-
       {data.insights.length ? (
         <Card>
           <CardTitle>Worth knowing</CardTitle>
@@ -174,6 +161,43 @@ function Loaded({ data }: { data: Overview }) {
               </View>
             </View>
           ))}
+        </Card>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * The standing figures, at the top because they are the first thing to know:
+ * not one month, but what the recurring income and bills add up to, and what
+ * the savings and investments are worth in total.
+ */
+function Standing({ data }: { data: Overview }) {
+  const money = useMoney();
+  const r = data.recurring;
+  const w = data.wealth.summary;
+  const net = r.income_total - r.expense_total;
+  return (
+    <>
+      <Card>
+        <CardTitle note="From recurring income and bills">Every month</CardTitle>
+        <View style={styles.standing}>
+          <Stat label="Monthly income" value={money.round(r.income_total)} detail={`${r.income_count} ${r.income_count === 1 ? "source" : "sources"}`} />
+          <Stat label="Recurring bills" value={money.round(r.expense_total)} detail={`${r.expense_count} a month`} />
+          <Stat label="Net monthly" value={money.round(net)} tone={net < 0 ? "down" : undefined} detail="After bills" />
+        </View>
+      </Card>
+      {w.account_count > 0 ? (
+        <Card>
+          <CardTitle note="In total">Savings and investments</CardTitle>
+          <View style={styles.standing}>
+            <Stat label="Investments" value={money.round(w.investment_value ?? 0)} detail={w.total_invested > 0 ? `${money.round(w.total_invested)} put in` : undefined} />
+            <Stat label="Savings" value={money.round(w.total_buffer ?? 0)} detail={data.health.buffer_months === null ? undefined : `${data.health.buffer_months} months of spending`} />
+          </View>
+          <View style={[styles.standing, { marginTop: 14 }]}>
+            <Stat label="Investment return" value={money.signed(w.total_profit_loss)} tone={w.total_profit_loss >= 0 ? "up" : "down"} detail={signedPercent(w.profit_loss_percentage, 1)} />
+            <Stat label="Net worth" value={money.round(w.total_value)} />
+          </View>
         </Card>
       ) : null}
     </>
@@ -343,6 +367,7 @@ function InsightRow({ insight, theme }: { insight: Insight; theme: Theme }) {
 const styles = StyleSheet.create({
   hero: { fontSize: 44, lineHeight: 52, fontWeight: "700", letterSpacing: -1.4, marginTop: 2 },
   stats: { flexDirection: "row", gap: 12, marginTop: 16 },
+  standing: { flexDirection: "row", gap: 12 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingVertical: 8 },
   check: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: "center", justifyContent: "center" },
 });

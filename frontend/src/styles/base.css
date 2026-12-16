@@ -556,6 +556,10 @@ input[type='number'] {
   line-height: 1.15;
   margin-top: 6px;
 }
+/* The small heading over a row of key figures on Home. */
+.kpi-heading { margin: 4px 2px -6px; }
+.kpi-heading:not(:first-child) { margin-top: 10px; }
+
 .stat-foot { font-size: 12.5px; color: var(--text-3); margin-top: 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
 .hero-figure {

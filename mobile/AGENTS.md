@@ -62,7 +62,7 @@ Four tabs and one button:
 
 | Screen | File | What it shows |
 | --- | --- | --- |
-| Home | `src/app/(tabs)/index.tsx` | Left this month, bills still to pay (tap the circle to mark paid), spending pace, money health, categories, six months, insights |
+| Home | `src/app/(tabs)/index.tsx` | The standing figures first (monthly income, recurring bills and net monthly from the recurring plan; investments, savings, return and net worth in total), then left this month, bills still to pay (tap the circle to mark paid), spending pace, money health, categories, six months, insights |
 | Month | `src/app/(tabs)/month.tsx` | Any month: totals, categories, every expense by day (tap to change, circle to mark paid), income, "add recurring" |
 | Wealth | `src/app/(tabs)/wealth.tsx` | Net worth, value over time, each savings account (tap to record a new value, a deposit or a withdrawal) |
 | Settings | `src/app/(tabs)/settings.tsx` | Face ID lock, hide amounts, appearance, version, sign out |
@@ -109,7 +109,7 @@ the finger.
 | Server address | `https://agenticfintracker-production.up.railway.app` (`src/lib/config.ts`; Railway deploys the `main` branch) |
 | Expo project | `@kamra34/fintrack`, id `5cc99292-cc63-4e7c-a29f-05cdcb709162` |
 | Update channel | `production` |
-| App Store Connect app id | not created yet: goes in `eas.json` → `submit.production.ios.ascAppId` |
+| App Store Connect app id | `6848146215` (in `eas.json` as `ascAppId`) |
 
 The package versions are the ones the owner's other two apps ship with
 (`expo` 58.0.x). `expo-doctor` suggests newer 58.1 versions; move to them in a

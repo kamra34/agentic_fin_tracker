@@ -40,6 +40,8 @@ export type Overview = {
     expense_count: number;
   };
   series: { year: number; month: number; income: number; expenses: number; net: number }[];
+  /** What the recurring income and recurring bills add up to each month. */
+  recurring: { income_total: number; income_count: number; expense_total: number; expense_count: number };
   wealth: {
     summary: { total_value: number; total_invested: number; total_profit_loss: number; profit_loss_percentage: number; total_buffer?: number; investment_value?: number; account_count: number };
     history: WealthPoint[];
