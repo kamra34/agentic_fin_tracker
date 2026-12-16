@@ -219,6 +219,7 @@ export function Segmented<T extends string | number>({ options, value, onChange 
             key={String(option.value)}
             onPress={() => onChange(option.value)}
             accessibilityRole="radio"
+            aria-checked={on}
             accessibilityState={{ checked: on }}
             style={[styles.segment, on && { backgroundColor: theme.surface3 }]}
           >

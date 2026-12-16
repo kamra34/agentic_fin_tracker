@@ -122,7 +122,7 @@ export default function AssistantScreen() {
           <View style={[styles.offline, { backgroundColor: theme.warningSoft }]} accessibilityRole="alert">
             <Icon name="alert" size={18} color={theme.warning} />
             <Text style={{ color: theme.text, fontSize: 15, lineHeight: 21, flex: 1 }}>
-              The assistant is not connected to Claude yet. {isAdmin ? "Add ANTHROPIC_API_KEY to the server's variables, then check it under Settings on the website." : "Ask the person who runs FinTrack to connect it."}
+              The assistant is not connected to Claude yet. {isAdmin ? "Add ANTHROPIC_API_KEY to the server's variables, then test it under Settings, Assistant." : "Ask the person who runs FinTrack to connect it."}
             </Text>
           </View>
         ) : null}
@@ -237,9 +237,14 @@ function Welcome({ name, settings, canAsk, onAsk }: { name: string; settings: As
 
       {team.length ? (
         <Appear delay={460} style={{ gap: 10 }}>
-          <Text accessibilityRole="header" style={{ color: theme.text2, fontSize: 13, fontWeight: "600", marginLeft: 6 }}>
-            Who answers
-          </Text>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, marginHorizontal: 6 }}>
+            <Text accessibilityRole="header" style={{ color: theme.text2, fontSize: 13, fontWeight: "600" }}>
+              Who answers
+            </Text>
+            <Pressable onPress={() => router.push("/assistant-team")} accessibilityRole="button" hitSlop={10} style={({ pressed }) => [{ opacity: pressed ? 0.6 : 1 }]}>
+              <Text style={{ color: theme.accentText, fontSize: 13.5, fontWeight: "600" }}>{settings?.can_edit ? "Change models" : "About the team"}</Text>
+            </Pressable>
+          </View>
           <View style={[styles.team, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             {team.map((role, i) => {
               const tone = toneOf(role.key, theme);

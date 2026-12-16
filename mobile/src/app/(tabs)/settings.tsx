@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { StyleSheet, Switch, Text, View } from "react-native";
+import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { router } from "expo-router";
 import { forgetChoices } from "@/components/ExpenseSheet";
 import { Icon, type IconName } from "@/components/Icon";
@@ -114,6 +114,17 @@ export default function SettingsScreen() {
         </Card>
       </Section>
 
+      <Section title="Assistant">
+        <Pressable onPress={() => router.push("/assistant-team")} accessibilityRole="button" accessibilityLabel="Assistant team: models and web research" style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }]}>
+          <Card>
+            <Row icon="spark" title="Models and web research">
+              <Icon name="right" size={18} color={theme.text3} strokeWidth={2} />
+            </Row>
+            <Text style={[styles.help, { color: theme.text2, marginBottom: 0 }]}>Which Claude model each member of the team runs on, and how hard it thinks.</Text>
+          </Card>
+        </Pressable>
+      </Section>
+
       <Section title="About">
         <Card>
           <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 12 }}>
@@ -127,7 +138,7 @@ export default function SettingsScreen() {
             </View>
           ) : null}
           <Text style={[styles.help, { color: theme.text2, marginTop: 12, marginBottom: 0 }]}>
-            Categories, accounts, recurring bills and income are set up on the website. So is the choice of models the assistant uses.
+            Categories, accounts, recurring bills and income are set up on the website.
           </Text>
         </Card>
       </Section>

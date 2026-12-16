@@ -130,6 +130,7 @@ agentic_fin_tracker/
 - Expo (React Native) app that uses the same server and account as the website
 - Home, Month, Wealth and Settings tabs, and a + button that adds an expense from anywhere
 - Ask, in the middle of the tab bar: the assistant, with the same live view of the team at work, charts and saved chats as on the website
+- The assistant's models can be changed from the phone too (Settings, then "Models and web research"; admins only)
 - A month picker on the Month screen: years as small charts, months as tiles that show what each month cost
 - The password is typed once; after that the app opens with Face ID, which can be switched off in the app's Settings
 - Amounts can be hidden, and are covered in the app switcher while the lock is on

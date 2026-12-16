@@ -55,8 +55,8 @@ this app and takes precedence.
 (`../frontend`), talking to the same server (`../backend`). It is the part of
 FinTrack you use standing in a shop or on the sofa: see what is left this
 month, add an expense, tick bills as paid, update what the savings are worth.
-Setting things up (categories, accounts, recurring bills, income, and which
-models the assistant uses) stays on the website.
+Setting things up (categories, accounts, recurring bills, income) stays on the
+website.
 
 Four tabs, the assistant, and one button:
 
@@ -66,7 +66,8 @@ Four tabs, the assistant, and one button:
 | Month | `src/app/(tabs)/month.tsx` | Any month: totals, categories, every expense by day (tap to change, circle to mark paid), income, "add recurring". Tap the title for the month picker (`src/components/MonthPicker.tsx`) |
 | Ask | `src/app/assistant.tsx` | The assistant: ask about your money, watch the team work, charts, saved chats. Opened from the middle of the tab bar; a screen of its own over the tabs, not a tab |
 | Wealth | `src/app/(tabs)/wealth.tsx` | Net worth, value over time, each savings account (tap to record a new value, a deposit or a withdrawal) |
-| Settings | `src/app/(tabs)/settings.tsx` | Face ID lock, hide amounts, appearance, version, sign out |
+| Settings | `src/app/(tabs)/settings.tsx` | Face ID lock, hide amounts, appearance, a row that opens the assistant's team, version, sign out |
+| Assistant team | `src/app/assistant-team.tsx` | Which Claude model each member of the team runs on and how hard it thinks, web research on or off, and a test of the connection. Everyone can read it; only an admin can change it, and a change applies to everyone. Opened from Settings and from the Assistant's opening screen |
 | + | `src/components/ExpenseSheet.tsx` | Add an expense from anywhere |
 
 ### The assistant
@@ -91,6 +92,10 @@ question and draws the events that come back.
   native build instead of an over-the-air update: not worth it for this.
 - With "Hide amounts" on, every digit in an answer is a dot (`maskDigits`),
   and chart figures go through `useMoney()` like everywhere else.
+- The team's models are chosen on the "Assistant team" screen with the same
+  endpoints as the website (`/api/chat/settings`, and `/settings/test`, which
+  sends each chosen model one tiny paid request). Changes are kept on the
+  screen until Save.
 - Sharing an answer uses the system share sheet (which has Copy). There is no
   clipboard module in the app.
 
@@ -225,5 +230,7 @@ change was not tested for.
 - Prefer plain `flex: 1` rows to wrapping grids for text of unknown length.
 - **The tab bar's Ask is not a tab.** It pushes `/assistant` over the tabs.
   That screen checks the sign-in itself, since the tabs' layout is not around it.
+- **Say which choice is on twice**: `aria-checked` and `accessibilityState`.
+  The browser build reads only the first.
 - **A screen title can be a button** (`Screen`'s `onTitlePress`): the Month
   title opens the month picker. It is then announced as a button, not a heading.

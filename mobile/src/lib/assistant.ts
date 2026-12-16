@@ -92,15 +92,22 @@ export type ChatSummary = { id: number; title: string; updated_at: string | null
 export type ChatMessage = { id: number; role: "user" | "assistant"; content: string; meta?: Meta | null; created_at?: string | null };
 export type Chat = ChatSummary & { messages: ChatMessage[] };
 
-export type ModelInfo = { id: string; name: string; note?: string };
-export type Role = { key: AgentKey; name: string; job: string; model: string; effort: string };
-export type AssistantSettings = { connected: boolean; can_edit: boolean; web_search: boolean; roles: Role[]; models: ModelInfo[] };
+/** A Claude model an admin can choose. Prices are US dollars per million tokens. */
+export type ModelInfo = { id: string; name: string; note?: string; input?: number; output?: number };
+export type EffortInfo = { id: string; name: string; note?: string };
+export type Role = { key: AgentKey; name: string; job: string; model: string; effort: string; default_model?: string; default_effort?: string };
+export type AssistantSettings = { connected: boolean; can_edit: boolean; web_search: boolean; roles: Role[]; models: ModelInfo[]; efforts?: EffortInfo[] };
+/** What an admin saves: a model and an effort for each member of the team. */
+export type TeamChoice = { roles: Record<string, { model: string; effort: string }>; web_search: boolean };
+export type ConnectionTest = { ok: boolean; message: string; models: { model: string; ok: boolean; message: string }[] };
 
 export const loadChats = () => apiJson<ChatSummary[]>("/api/chat/conversations");
 export const loadChat = (id: number) => apiJson<Chat>(`/api/chat/conversations/${id}`);
 export const renameChat = (id: number, title: string) => apiJson<unknown>(`/api/chat/conversations/${id}`, { method: "PATCH", json: { title } });
 export const deleteChat = (id: number) => apiJson<unknown>(`/api/chat/conversations/${id}`, { method: "DELETE" });
 export const loadAssistantSettings = () => apiJson<AssistantSettings>("/api/chat/settings");
+export const saveAssistantSettings = (choice: TeamChoice) => apiJson<AssistantSettings>("/api/chat/settings", { method: "PUT", json: choice });
+export const testAssistantConnection = () => apiJson<ConnectionTest>("/api/chat/settings/test", { method: "POST" });
 
 /** A saved answer, in the shape the screen draws. */
 export function turnOf(message: ChatMessage): Turn {
