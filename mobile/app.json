@@ -47,6 +47,19 @@
     "owner": "kamra34",
     "runtimeVersion": {
       "policy": "appVersion"
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "5cc99292-cc63-4e7c-a29f-05cdcb709162"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/5cc99292-cc63-4e7c-a29f-05cdcb709162"
     }
   }
 }

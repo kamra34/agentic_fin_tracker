@@ -106,16 +106,14 @@ the finger.
 | Expo slug / scheme | `fintrack` |
 | Bundle identifier | `com.kamra34.fintrack` |
 | Expo owner | `kamra34` |
-| Server address | `PRODUCTION_API_URL` in `src/lib/config.ts` |
+| Server address | `https://agenticfintracker-production.up.railway.app` (`src/lib/config.ts`; Railway deploys the `main` branch) |
+| Expo project | `@kamra34/fintrack`, id `5cc99292-cc63-4e7c-a29f-05cdcb709162` |
+| Update channel | `production` |
+| App Store Connect app id | not created yet: goes in `eas.json` → `submit.production.ios.ascAppId` |
 
-**Not done yet (needed before the first TestFlight build):**
-
-1. Put the Railway address of the backend in `src/lib/config.ts`.
-2. Create the project on Expo: `npx eas-cli@latest init` in this folder. It
-   writes `extra.eas.projectId` into `app.json`; add
-   `"updates": { "url": "https://u.expo.dev/<projectId>" }` next to it.
-3. After the first build has created the app in App Store Connect, put its
-   Apple ID in `eas.json` → `submit.production.ios.ascAppId`.
+The package versions are the ones the owner's other two apps ship with
+(`expo` 58.0.x). `expo-doctor` suggests newer 58.1 versions; move to them in a
+change of their own, with a build the owner can test.
 
 ## Shipping
 
@@ -125,12 +123,22 @@ The server must be deployed before the app: Home needs
 1. Raise `APP_UPDATE` in `src/lib/version.ts` by one (Settings shows
    "version (build) · update N").
 2. Run `npx tsc --noEmit` and `npx expo lint`.
-3. From this folder:
+3. From this folder (in a cloud session, on the environment that holds the
+   Expo token, with `EXPO_TOKEN=proxy-injected` in front):
    - Only JavaScript changed:
      `EAS_NO_VCS=1 EAS_PROJECT_ROOT=$PWD npx eas-cli@latest update --channel production --platform ios --message "…" --non-interactive`
-   - First build, a new native module, or a change in `app.json`:
+   - A new native module or a change in `app.json` (raise `version` in
+     `app.json` too; `runtimeVersion` follows it):
      `EAS_NO_VCS=1 EAS_PROJECT_ROOT=$PWD EAS_BUILD_NO_EXPO_GO_WARNING=true npx eas-cli@latest build --platform ios --profile production --auto-submit --non-interactive --no-wait`
      then `npx eas-cli@latest build:view <id> --json` to follow it.
+
+The very first build of the app cannot be made with the plain command: with
+nobody at the keyboard, Expo's tool refuses to set up signing for a new app.
+`scripts/eas-first-build.js` answers that one question (reuse the account's
+certificate and App Store Connect key). It was written against eas-cli
+27.11.0; install that version in a scratch folder and point `EAS_CLI_DIR` at
+it. Apple lets no tool create the App Store Connect entry: the owner creates
+it by hand for the bundle identifier, and its Apple ID then goes in `eas.json`.
 
 Running EAS from inside `mobile/` with `EAS_NO_VCS=1 EAS_PROJECT_ROOT=$PWD`
 uploads only this folder, not the whole repository.
