@@ -66,9 +66,10 @@ export function signOut() {
   window.location.assign('/login')
 }
 
-async function rawFetch(path, { method = 'GET', body, headers } = {}) {
+async function rawFetch(path, { method = 'GET', body, headers, signal } = {}) {
   return fetch(`${API_BASE_URL}${path}`, {
     method,
+    signal,
     headers: {
       ...(body !== undefined && { 'Content-Type': 'application/json' }),
       ...(auth.access && { Authorization: `Bearer ${auth.access}` }),
@@ -220,11 +221,25 @@ export const getAdminActivity = (params) =>
 
 // ---- assistant
 
-export const clearChatHistory = () => post('/api/chat/clear')
+export const getConversations = () => get('/api/chat/conversations')
+export const getConversation = (id) => get(`/api/chat/conversations/${id}`)
+export const renameConversation = (id, title) => request(`/api/chat/conversations/${id}`, { method: 'PATCH', body: { title } })
+export const deleteConversation = (id) => del(`/api/chat/conversations/${id}`)
+export const getAssistantSettings = () => get('/api/chat/settings')
+export const saveAssistantSettings = (data) => put('/api/chat/settings', data)
+export const testAssistantConnection = () => post('/api/chat/settings/test')
 
-// Server-sent events over fetch (EventSource cannot send the Authorization header).
-export async function streamChatMessage(message, onEvent, signal) {
-  const res = await authedFetch('/api/chat/stream', { method: 'POST', body: { message } })
+/**
+ * Ask the assistant and receive its progress as events (server-sent events over fetch, because
+ * EventSource cannot send the Authorization header). Aborting the signal closes the connection,
+ * which also stops the work on the server.
+ */
+export async function streamChatMessage(message, conversationId, onEvent, signal) {
+  const res = await authedFetch('/api/chat/stream', {
+    method: 'POST',
+    body: { message, conversation_id: conversationId ?? null },
+    signal,
+  })
   if (!res.ok) {
     const payload = await res.json().catch(() => null)
     throw new ApiError(describe(payload?.detail), res.status)
@@ -234,7 +249,6 @@ export async function streamChatMessage(message, onEvent, signal) {
   let buffer = ''
   try {
     while (true) {
-      if (signal?.aborted) break
       const { done, value } = await reader.read()
       if (done) break
       // A network chunk can end mid-line, so only complete lines are parsed.
@@ -245,11 +259,13 @@ export async function streamChatMessage(message, onEvent, signal) {
         if (!line.startsWith('data: ')) continue
         const data = line.slice(6).trim()
         if (!data) continue
+        let event
         try {
-          onEvent(JSON.parse(data))
+          event = JSON.parse(data)
         } catch {
-          // ignore a malformed event rather than end the whole stream
+          continue // a malformed event should not end the whole stream
         }
+        onEvent(event)
       }
     }
   } finally {

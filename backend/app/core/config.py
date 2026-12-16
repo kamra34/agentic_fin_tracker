@@ -24,9 +24,9 @@ class Settings(BaseSettings):
     # Refresh tokens keep a browser / phone signed in without re-entering the password.
     REFRESH_TOKEN_EXPIRE_DAYS: int = 60
 
-    # OpenAI Configuration
-    OPENAI_API_KEY: str
-    MODEL_ID: str = "gpt-4o"
+    # The assistant runs on Claude. Without a key the app works and the assistant says it is not connected.
+    # Which model each part of the assistant uses is chosen in the app (Settings, under Assistant).
+    ANTHROPIC_API_KEY: str = ""
 
     class Config:
         env_file = str(Path(__file__).parent.parent.parent / ".env")

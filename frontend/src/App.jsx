@@ -11,6 +11,7 @@ const Home = lazy(() => import('./pages/Home'))
 const Month = lazy(() => import('./pages/Month'))
 const Insights = lazy(() => import('./pages/Insights'))
 const Wealth = lazy(() => import('./pages/Wealth'))
+const Assistant = lazy(() => import('./pages/Assistant'))
 const Setup = lazy(() => import('./pages/Setup'))
 const Settings = lazy(() => import('./pages/Settings'))
 const Admin = lazy(() => import('./pages/Admin'))
@@ -50,6 +51,8 @@ export default function App() {
             <Route path="/monthly" element={<Month />} />
             <Route path="/insights" element={<Insights />} />
             <Route path="/savings" element={<Wealth />} />
+            <Route path="/assistant" element={<Assistant />} />
+            <Route path="/assistant/:id" element={<Assistant />} />
             <Route path="/setup" element={<Navigate to="/setup/categories" replace />} />
             <Route path="/setup/:tab" element={<Setup />} />
             <Route path="/settings" element={<Settings />} />

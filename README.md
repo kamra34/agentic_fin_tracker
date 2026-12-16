@@ -72,6 +72,7 @@ agentic_fin_tracker/
    - Copy `.env.example` to `.env`
    - Update the `DATABASE_URL` with your PostgreSQL credentials
    - Update the `SECRET_KEY` with a secure key
+   - Set `ANTHROPIC_API_KEY` to a Claude API key to switch the assistant on (the rest of the app works without it)
 
 4. Run the FastAPI server:
    ```bash
@@ -122,6 +123,7 @@ agentic_fin_tracker/
 - Wealth: net worth history, allocation, one-step value check-in
 - Dark and light themes, privacy mode (blurs amounts), command palette (Ctrl/Cmd+K), one-line expense entry
 - Phone layout with bottom navigation; installable as a web app
+- Assistant: a full-page chat that answers from your own data and shows each step while it works (see below)
 - Sessions stay signed in through refresh tokens (`POST /api/auth/refresh`)
 
 ### iPhone app (`mobile/`)
@@ -130,6 +132,27 @@ agentic_fin_tracker/
 - The password is typed once; after that the app opens with Face ID, which can be switched off in the app's Settings
 - Amounts can be hidden, and are covered in the app switcher while the lock is on
 - Project notes, identifiers and how it ships to TestFlight: `mobile/AGENTS.md`
+
+## The assistant
+
+The Assistant page answers questions about your money in plain words. It runs on Claude, as a small team:
+
+| Member | What it does | Default model |
+|---|---|---|
+| Coordinator | Reads the question, decides who to ask, writes the answer and draws charts | Claude Opus 5.5, medium effort |
+| Data analyst | Looks things up in your data by writing its own database queries | Claude Sonnet 5.5, medium effort |
+| Market researcher | Searches the web for current prices and rates | Claude Sonnet 5.5, low effort |
+| Helper | Names each chat and suggests follow-up questions | Claude Haiku 5.5, low effort |
+
+- **Switching it on:** set `ANTHROPIC_API_KEY` on the server (Railway: the service, then Variables). Until then the page says it is not connected.
+- **Changing models:** Settings, then Assistant. An admin picks the model and effort for each member, switches web research on or off, and can test the connection. The choice is stored in the database and applies to everyone.
+- **How it finds answers:** the coordinator starts with a briefing of your real category, account, income and savings names plus this month's headline figures, so loose wording maps to the right rows. The analyst gets a description of every table and column it may read.
+- **What the analyst can touch:** only read-only views that hold the signed-in user's rows, one `SELECT` at a time, checked before it runs, with a time limit and a row limit (`backend/app/assistant/sql.py`, tests in `backend/tests/`).
+- **What you see while it works:** every step streams to the page: who is working, on which model, the query being written, the rows it returned, web searches and their sources.
+- **Chats are saved** per user (tables `chat_conversations`, `chat_messages`; settings in `assistant_settings`). The three tables are created automatically when the server starts.
+- Code: `backend/app/assistant/` (team, prompts, query sandbox, engine), `backend/app/api/chat.py` (streaming endpoint), `frontend/src/pages/Assistant.jsx`.
+
+Run the server tests with `python -m pytest tests -q` from `backend/`.
 
 ## API Endpoints
 

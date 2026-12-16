@@ -7,7 +7,6 @@ import {
 import { signOut } from '../lib/api'
 import { initials } from '../lib/format'
 import { useApp } from '../context/AppContext'
-import Assistant from './Assistant'
 import CommandPalette from './CommandPalette'
 import ExpenseEditor from './ExpenseEditor'
 import { Modal, Segmented } from './ui'
@@ -43,11 +42,13 @@ export default function Shell() {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('sidebar') === 'collapsed')
   const [palette, setPalette] = useState(false)
   const [expense, setExpense] = useState(null) // null | { expense?, defaults? }
-  const [assistant, setAssistant] = useState(null) // null | { prompt }
   const [more, setMore] = useState(false)
 
   const openExpense = useCallback((opts = {}) => setExpense(opts), [])
-  const openAssistant = useCallback((prompt = '') => setAssistant({ prompt }), [])
+  // The assistant is a page of its own. A question handed over from elsewhere is asked there at once.
+  const openAssistant = useCallback((prompt = '') => {
+    navigate('/assistant', typeof prompt === 'string' && prompt.trim() ? { state: { prompt: prompt.trim() } } : undefined)
+  }, [navigate])
   const shell = useMemo(() => ({ openExpense, openAssistant, openPalette: () => setPalette(true) }), [openExpense, openAssistant])
 
   useEffect(() => { localStorage.setItem('sidebar', collapsed ? 'collapsed' : 'open') }, [collapsed])
@@ -113,9 +114,9 @@ export default function Shell() {
                 <Icon /><span>{label}</span>
               </NavLink>
             ))}
-            <button className="nav-item" onClick={() => openAssistant()} title="Assistant (A)">
+            <NavLink to="/assistant" className="nav-item" title="Assistant (A)">
               <Sparkles /><span>Assistant</span>
-            </button>
+            </NavLink>
           </nav>
 
           <div className="sidebar-foot">
@@ -195,7 +196,6 @@ export default function Shell() {
           onClose={() => setExpense(null)}
         />
       )}
-      {assistant && <Assistant initialPrompt={assistant.prompt} onClose={() => setAssistant(null)} />}
     </ShellContext.Provider>
   )
 }

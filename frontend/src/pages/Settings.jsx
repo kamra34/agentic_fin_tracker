@@ -5,7 +5,8 @@ import { signOut, updateProfile } from '../lib/api'
 import { CURRENCIES, initials } from '../lib/format'
 import { invalidate } from '../lib/useQuery'
 import { useApp } from '../context/AppContext'
-import { CardSkeleton, Field, PageHead, Segmented, Switch } from '../components/ui'
+import AssistantSettings from '../components/AssistantSettings'
+import { CardSkeleton, Field, PageHead, Segmented, Switch, useHashScroll } from '../components/ui'
 
 const HOUSING = [['', 'Not set'], ['apartment', 'Apartment'], ['house', 'House'], ['townhouse', 'Townhouse'], ['condo', 'Condo'], ['other', 'Other']]
 const numberOrNull = (v) => (v === '' || v === null || v === undefined ? null : Number(v))
@@ -70,6 +71,7 @@ export default function Settings() {
   const [pw, setPw] = useState({ next: '', again: '' })
   const [pwSaving, setPwSaving] = useState(false)
   const pwValid = pw.next.length >= 8 && pw.next === pw.again
+  useHashScroll(Boolean(user))
 
   if (!user) return <div className="page page-narrow"><CardSkeleton height={260} /></div>
 
@@ -89,7 +91,7 @@ export default function Settings() {
 
   return (
     <div className="page page-narrow">
-      <PageHead title="Settings" sub="Your profile, goals and how the app looks" />
+      <PageHead title="Settings" sub="Your profile, goals, the assistant and how the app looks" />
       <div className="stack gap-4">
         <div className="card card-pad row gap-4">
           <span className="avatar" style={{ width: 52, height: 52, fontSize: 18 }}>{initials(user.full_name || user.email)}</span>
@@ -160,6 +162,8 @@ export default function Settings() {
             <Field label="Size (m²)"><input className="input" type="number" min="0" value={household.form.house_size_sqm} onChange={(e) => household.set({ house_size_sqm: e.target.value })} /></Field>
           </div>
         </Section>
+
+        <div id="assistant" className="anchor-target"><AssistantSettings /></div>
 
         <Section title="Password" onSubmit={changePassword} dirty={pwValid} saving={pwSaving}>
           <div className="form-grid">

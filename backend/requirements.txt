@@ -11,7 +11,7 @@ bcrypt==4.0.1
 python-multipart==0.0.18
 python-jose[cryptography]==3.3.0
 python-dateutil==2.9.0
-openai==1.58.1
-pytz==2025.2
-yfinance==0.2.49
+anthropic==2.21.0
+sqlglot==30.40.0
+tzdata==2025.2
 requests==2.32.3

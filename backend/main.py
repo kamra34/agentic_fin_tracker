@@ -4,7 +4,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from app.core.config import settings
 from app.api import auth, expenses, dashboard, categories, accounts, incomes, savings, chat, admin
-from app.models import user, expense, account, category, income, savings as savings_models, audit  # Import all models for SQLAlchemy
+from app.models import user, expense, account, category, income, savings as savings_models, audit, assistant as assistant_models  # Import all models for SQLAlchemy
 import json
 import time
 import logging
@@ -18,6 +18,30 @@ app = FastAPI(
     version=settings.VERSION,
     description="Financial Tracker API - Track your expenses efficiently"
 )
+
+
+
+@app.on_event("startup")
+def create_assistant_tables():
+    """
+    The assistant keeps its conversations and its model choices in three tables of its own.
+    Create them if this database does not have them yet. Nothing that already exists is
+    touched, and a failure here must not stop the rest of the app from starting.
+    """
+    try:
+        from app.core.database import Base, engine
+        Base.metadata.create_all(
+            bind=engine,
+            tables=[
+                assistant_models.AssistantSetting.__table__,
+                assistant_models.ChatConversation.__table__,
+                assistant_models.ChatMessage.__table__,
+            ],
+            checkfirst=True,
+        )
+    except Exception as e:
+        logger.warning(f"could not create the assistant's tables: {e}")
+
 
 # Add validation error handler
 @app.exception_handler(RequestValidationError)

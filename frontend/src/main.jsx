@@ -6,6 +6,7 @@ import './styles/tokens.css'
 import './styles/base.css'
 import './styles/shell.css'
 import './styles/pages.css'
+import './styles/assistant.css'
 import App from './App.jsx'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
