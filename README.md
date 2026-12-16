@@ -30,29 +30,17 @@ agentic_fin_tracker/
 │   └── .env.example          # Example environment variables
 ├── frontend/
 │   ├── src/
-│   │   ├── components/       # React components
-│   │   │   ├── Navigation.jsx
-│   │   │   ├── TransactionForm.jsx
-│   │   │   ├── TransactionList.jsx
-│   │   │   ├── CategoryForm.jsx
-│   │   │   └── CategoryList.jsx
-│   │   ├── pages/            # Page components
-│   │   │   ├── Dashboard.jsx
-│   │   │   ├── Transactions.jsx
-│   │   │   └── Categories.jsx
-│   │   ├── services/         # API services
-│   │   │   └── api.js
-│   │   ├── hooks/            # Custom React hooks
-│   │   ├── utils/            # Utility functions
-│   │   ├── assets/           # Static assets
-│   │   ├── App.jsx
-│   │   ├── main.jsx
-│   │   └── index.css
-│   ├── public/
+│   │   ├── components/       # Shell, charts, dialogs, command palette, assistant
+│   │   ├── context/          # App-wide state: user, theme, privacy, toasts
+│   │   ├── lib/              # API client, data cache, formatting, quick-add parser
+│   │   ├── pages/            # Home, Month, Insights, Wealth, Setup, Settings, Admin, auth
+│   │   ├── styles/           # Design tokens (dark + light) and shared styles
+│   │   ├── App.jsx           # Routes
+│   │   └── main.jsx
+│   ├── public/               # Icons and web app manifest
 │   ├── index.html
 │   ├── vite.config.js
 │   ├── package.json
-│   ├── .env                  # Frontend environment variables
 │   └── .env.example
 ├── venv/                     # Python virtual environment
 ├── .gitignore
@@ -107,7 +95,7 @@ agentic_fin_tracker/
 
 3. Configure environment variables:
    - Copy `.env.example` to `.env`
-   - Update `VITE_API_BASE_URL` if needed
+   - Set `VITE_API_URL` to the API's base URL (defaults to `http://localhost:8001`)
 
 4. Run the development server:
    ```bash
@@ -127,11 +115,14 @@ agentic_fin_tracker/
 - Environment-based configuration
 
 ### Frontend
-- React 18 with Vite
-- React Router for navigation
-- Component-based architecture
-- Responsive design
-- API integration with fetch
+- React 18 with Vite, React Router, hand-built SVG charts
+- Home overview: what is left this month, spending pace, money health score, insights
+- Month view: money flow, one-tap "paid", recurring bills and income, per-account and per-person totals, CSV export
+- Insights: trends, year-on-year per category, spending calendar, yearly cost of recurring bills
+- Wealth: net worth history, allocation, one-step value check-in
+- Dark and light themes, privacy mode (blurs amounts), command palette (Ctrl/Cmd+K), one-line expense entry
+- Phone layout with bottom navigation; installable as a web app
+- Sessions stay signed in through refresh tokens (`POST /api/auth/refresh`)
 
 ## API Endpoints
 

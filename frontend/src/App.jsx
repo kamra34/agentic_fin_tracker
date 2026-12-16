@@ -1,173 +1,69 @@
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
-import Landing from './pages/Landing'
-import Login from './pages/Login'
-import Register from './pages/Register'
-import Dashboard from './pages/Dashboard'
-import ExpenseAnalysis from './pages/ExpenseAnalysis'
-import Profile from './pages/Profile'
-import MonthlyExpenses from './pages/MonthlyExpenses'
-import ControlCenter from './pages/ControlCenter'
-import Management from './pages/Management'
-import Savings from './pages/Savings'
-import Admin from './pages/Admin'
-import Navigation from './components/Navigation'
-import FloatingChat from './components/FloatingChat'
-import { CurrencyProvider } from './context/CurrencyContext'
-import './App.css'
+import { lazy, Suspense } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom'
+import { auth } from './lib/api'
+import { AppProvider } from './context/AppContext'
+import Shell from './components/Shell'
 
-function ProtectedRoute({ children }) {
-  const token = localStorage.getItem('token')
+const Landing = lazy(() => import('./pages/Landing'))
+const Login = lazy(() => import('./pages/Login'))
+const Register = lazy(() => import('./pages/Register'))
+const Home = lazy(() => import('./pages/Home'))
+const Month = lazy(() => import('./pages/Month'))
+const Insights = lazy(() => import('./pages/Insights'))
+const Wealth = lazy(() => import('./pages/Wealth'))
+const Setup = lazy(() => import('./pages/Setup'))
+const Settings = lazy(() => import('./pages/Settings'))
+const Admin = lazy(() => import('./pages/Admin'))
 
-  if (!token) {
-    return <Navigate to="/login" replace />
-  }
-
-  return children
-}
-
-function App() {
-  const token = localStorage.getItem('token')
-
+function Protected() {
+  if (!auth.signedIn) return <Navigate to="/login" replace />
   return (
-    <Router>
-      <Routes>
-        {/* Public Routes */}
-        <Route path="/" element={token ? <Navigate to="/dashboard" replace /> : <Landing />} />
-        <Route path="/login" element={token ? <Navigate to="/dashboard" replace /> : <Login />} />
-        <Route path="/register" element={token ? <Navigate to="/dashboard" replace /> : <Register />} />
-
-        {/* Protected Routes */}
-        <Route
-          path="/dashboard"
-          element={
-            <ProtectedRoute>
-              <CurrencyProvider>
-                <div className="app">
-                  <Navigation />
-                  <main className="main-content">
-                    <Dashboard />
-                  </main>
-                  <FloatingChat />
-                </div>
-              </CurrencyProvider>
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/expense-analysis"
-          element={
-            <ProtectedRoute>
-              <CurrencyProvider>
-                <div className="app">
-                  <Navigation />
-                  <main className="main-content">
-                    <ExpenseAnalysis />
-                  </main>
-                  <FloatingChat />
-                </div>
-              </CurrencyProvider>
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/monthly"
-          element={
-            <ProtectedRoute>
-              <CurrencyProvider>
-                <div className="app">
-                  <Navigation />
-                  <main className="main-content">
-                    <MonthlyExpenses />
-                  </main>
-                  <FloatingChat />
-                </div>
-              </CurrencyProvider>
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/control-center"
-          element={
-            <ProtectedRoute>
-              <CurrencyProvider>
-                <div className="app">
-                  <Navigation />
-                  <main className="main-content">
-                    <ControlCenter />
-                  </main>
-                  <FloatingChat />
-                </div>
-              </CurrencyProvider>
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/management/*"
-          element={
-            <ProtectedRoute>
-              <CurrencyProvider>
-                <div className="app">
-                  <Navigation />
-                  <main className="main-content">
-                    <Management />
-                  </main>
-                  <FloatingChat />
-                </div>
-              </CurrencyProvider>
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/savings"
-          element={
-            <ProtectedRoute>
-              <CurrencyProvider>
-                <div className="app">
-                  <Navigation />
-                  <main className="main-content">
-                    <Savings />
-                  </main>
-                  <FloatingChat />
-                </div>
-              </CurrencyProvider>
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/profile"
-          element={
-            <ProtectedRoute>
-              <CurrencyProvider>
-                <div className="app">
-                  <Navigation />
-                  <main className="main-content">
-                    <Profile />
-                  </main>
-                  <FloatingChat />
-                </div>
-              </CurrencyProvider>
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/admin"
-          element={
-            <ProtectedRoute>
-              <CurrencyProvider>
-                <div className="app">
-                  <Navigation />
-                  <main className="main-content">
-                    <Admin />
-                  </main>
-                  <FloatingChat />
-                </div>
-              </CurrencyProvider>
-            </ProtectedRoute>
-          }
-        />
-      </Routes>
-    </Router>
+    <AppProvider>
+      <Shell />
+    </AppProvider>
   )
 }
 
-export default App
+function PublicOnly({ children }) {
+  if (auth.signedIn) return <Navigate to="/dashboard" replace />
+  return <AppProvider signedIn={false}>{children}</AppProvider>
+}
+
+// Old /management/<section> links keep working.
+function LegacyManagement() {
+  const section = useParams()['*']?.split('/')[0]
+  const known = ['categories', 'income', 'recurring', 'accounts']
+  return <Navigate to={`/setup/${known.includes(section) ? section : 'categories'}`} replace />
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Suspense fallback={null}>
+        <Routes>
+          <Route path="/" element={<PublicOnly><Landing /></PublicOnly>} />
+          <Route path="/login" element={<PublicOnly><Login /></PublicOnly>} />
+          <Route path="/register" element={<PublicOnly><Register /></PublicOnly>} />
+
+          <Route element={<Protected />}>
+            <Route path="/dashboard" element={<Home />} />
+            <Route path="/monthly" element={<Month />} />
+            <Route path="/insights" element={<Insights />} />
+            <Route path="/savings" element={<Wealth />} />
+            <Route path="/setup" element={<Navigate to="/setup/categories" replace />} />
+            <Route path="/setup/:tab" element={<Setup />} />
+            <Route path="/settings" element={<Settings />} />
+            <Route path="/admin" element={<Admin />} />
+
+            <Route path="/expense-analysis" element={<Navigate to="/insights" replace />} />
+            <Route path="/control-center" element={<Navigate to="/setup/categories" replace />} />
+            <Route path="/management/*" element={<LegacyManagement />} />
+            <Route path="/profile" element={<Navigate to="/settings" replace />} />
+          </Route>
+
+          <Route path="*" element={<Navigate to={auth.signedIn ? '/dashboard' : '/'} replace />} />
+        </Routes>
+      </Suspense>
+    </BrowserRouter>
+  )
+}
