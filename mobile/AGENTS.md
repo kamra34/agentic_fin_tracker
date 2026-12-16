@@ -55,18 +55,51 @@ this app and takes precedence.
 (`../frontend`), talking to the same server (`../backend`). It is the part of
 FinTrack you use standing in a shop or on the sofa: see what is left this
 month, add an expense, tick bills as paid, update what the savings are worth.
-Setting things up (categories, accounts, recurring bills, income) and the
-assistant stay on the website.
+Setting things up (categories, accounts, recurring bills, income, and which
+models the assistant uses) stays on the website.
 
-Four tabs and one button:
+Four tabs, the assistant, and one button:
 
 | Screen | File | What it shows |
 | --- | --- | --- |
 | Home | `src/app/(tabs)/index.tsx` | The standing figures first (monthly income, recurring bills and net monthly from the recurring plan; investments, savings, return and net worth in total), then left this month, bills still to pay (tap the circle to mark paid), spending pace, money health, categories, six months, insights |
-| Month | `src/app/(tabs)/month.tsx` | Any month: totals, categories, every expense by day (tap to change, circle to mark paid), income, "add recurring" |
+| Month | `src/app/(tabs)/month.tsx` | Any month: totals, categories, every expense by day (tap to change, circle to mark paid), income, "add recurring". Tap the title for the month picker (`src/components/MonthPicker.tsx`) |
+| Ask | `src/app/assistant.tsx` | The assistant: ask about your money, watch the team work, charts, saved chats. Opened from the middle of the tab bar; a screen of its own over the tabs, not a tab |
 | Wealth | `src/app/(tabs)/wealth.tsx` | Net worth, value over time, each savings account (tap to record a new value, a deposit or a withdrawal) |
 | Settings | `src/app/(tabs)/settings.tsx` | Face ID lock, hide amounts, appearance, version, sign out |
 | + | `src/components/ExpenseSheet.tsx` | Add an expense from anywhere |
+
+### The assistant
+
+The same assistant as the website's, through the same server endpoints
+(`../backend/app/api/chat.py`; the README's "The assistant" section explains
+the team and the models). Nothing about Claude lives in the app: it sends a
+question and draws the events that come back.
+
+- `src/lib/api.ts` `apiStream` reads the answer as it arrives (one JSON event
+  per `data:` line) with Expo's `fetch`, which streams on a phone.
+- `src/lib/assistantStore.ts` holds the chat on screen and the answer underway
+  **outside React**, so an answer keeps arriving when you leave the screen and
+  the chat is as you left it when you come back. One answer at a time. Closing
+  the connection (the stop button) makes the server stop and keep what it had.
+- `src/components/assistant/`: `Turn.tsx` draws one answer (who is working,
+  each step, queries and their rows, sources, charts, the text, follow-ups),
+  `Markdown.tsx` turns the answer's text into views (only http(s) links open),
+  `Orb.tsx` has the animated mark and the light behind the screen.
+- Animations use React Native's own `Animated` and `react-native-svg`
+  gradients. Adding Reanimated, a blur or a gradient library means a new
+  native build instead of an over-the-air update: not worth it for this.
+- With "Hide amounts" on, every digit in an answer is a dot (`maskDigits`),
+  and chart figures go through `useMoney()` like everywhere else.
+- Sharing an answer uses the system share sheet (which has Copy). There is no
+  clipboard module in the app.
+
+### The month picker
+
+`MonthPicker` is a pop-up with the years as a strip of small charts and the
+chosen year's months as twelve tiles, each with a gauge of what the month
+cost. The figures come from `/api/expenses/monthly/totals`; if that request
+fails the picker still works, with empty tiles.
 
 ### Signing in and Face ID
 
@@ -118,7 +151,8 @@ change of their own, with a build the owner can test.
 ## Shipping
 
 The server must be deployed before the app: Home needs
-`/api/dashboard/overview` and sign-in needs `/api/auth/refresh`.
+`/api/dashboard/overview`, sign-in needs `/api/auth/refresh`, the assistant
+needs `/api/chat/*` and the month picker `/api/expenses/monthly/totals`.
 
 1. Raise `APP_UPDATE` in `src/lib/version.ts` by one (Settings shows
    "version (build) · update N").
@@ -162,8 +196,14 @@ Serve `dist/` with any static server that answers unknown paths with
 - Going to the background is the page becoming hidden (`visibilitychange`).
 - The browser keeps tabs that are not in front in the page; a phone does not.
 
-What the browser cannot show: the real Face ID prompt, the keyboard, haptics,
-the launch screen and over-the-air updates. Say plainly which of these a
+The assistant can be tried without a Claude key by pointing the backend at a
+stand-in: start it with `ANTHROPIC_BASE_URL` set to a local server that
+speaks the Messages API's streaming format.
+
+What the browser cannot show: the real Face ID prompt, the keyboard (also how
+the assistant's question field moves above it), haptics, the share sheet, the
+launch screen, over-the-air updates, and what happens to an answer underway
+when the phone puts the app to sleep. Say plainly which of these a
 change was not tested for.
 
 ## Things to know
@@ -183,3 +223,7 @@ change was not tested for.
 - **`Alert.alert` does nothing in the browser build.** Ask with
   `confirmDestructive()` (`src/lib/confirm.ts`).
 - Prefer plain `flex: 1` rows to wrapping grids for text of unknown length.
+- **The tab bar's Ask is not a tab.** It pushes `/assistant` over the tabs.
+  That screen checks the sign-in itself, since the tabs' layout is not around it.
+- **A screen title can be a button** (`Screen`'s `onTitlePress`): the Month
+  title opens the month picker. It is then announced as a button, not a heading.

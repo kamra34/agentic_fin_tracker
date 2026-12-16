@@ -37,9 +37,15 @@ export function Screen({
   children,
   refreshing = false,
   onRefresh,
+  onTitlePress,
+  titleHint,
 }: {
   title: string;
   eyebrow?: string;
+  /** Makes the title a button, marked with a small arrow (the Month screen's title opens the month picker). */
+  onTitlePress?: () => void;
+  /** What that button does, for VoiceOver. */
+  titleHint?: string;
   right?: ReactNode;
   children: ReactNode;
   refreshing?: boolean;
@@ -56,12 +62,26 @@ export function Screen({
       refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.text2} /> : undefined}
     >
       <View style={styles.header}>
-        <View style={{ flex: 1 }}>
-          {eyebrow ? <Text style={{ color: theme.text2, fontSize: 14, lineHeight: 19 }}>{eyebrow}</Text> : null}
-          <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
-            {title}
-          </Text>
-        </View>
+        {onTitlePress ? (
+          <Pressable onPress={onTitlePress} accessibilityRole="button" accessibilityLabel={`${title}${eyebrow ? `, ${eyebrow}` : ""}`} accessibilityHint={titleHint} style={({ pressed }) => [{ flex: 1, opacity: pressed ? 0.6 : 1 }]}>
+            {eyebrow ? <Text style={{ color: theme.text2, fontSize: 14, lineHeight: 19 }}>{eyebrow}</Text> : null}
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.title, { color: theme.text, flexShrink: 1 }]}>
+                {title}
+              </Text>
+              <View style={[styles.titleArrow, { backgroundColor: theme.accentSoft }]}>
+                <Icon name="down" size={16} color={theme.accentText} strokeWidth={2.4} />
+              </View>
+            </View>
+          </Pressable>
+        ) : (
+          <View style={{ flex: 1 }}>
+            {eyebrow ? <Text style={{ color: theme.text2, fontSize: 14, lineHeight: 19 }}>{eyebrow}</Text> : null}
+            <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
+              {title}
+            </Text>
+          </View>
+        )}
         {right}
       </View>
       {children}
@@ -268,6 +288,7 @@ export function Divider() {
 const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "flex-end", gap: 12, marginBottom: 2 },
   title: { fontSize: 32, lineHeight: 38, fontWeight: "700", letterSpacing: -0.8 },
+  titleArrow: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", marginTop: 2 },
   round: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", borderWidth: 1 },
   card: { borderRadius: 22, borderWidth: 1, padding: 16 },
   cardTitle: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 12, marginBottom: 12 },

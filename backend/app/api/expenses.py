@@ -244,6 +244,16 @@ async def get_available_months(
     return service.get_available_months(current_user.id)
 
 
+@router.get("/monthly/totals")
+async def get_monthly_totals(
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    """What each month with expenses adds up to (all of it, and the paid part), oldest first"""
+    service = ExpenseService(db)
+    return service.get_monthly_totals(current_user.id)
+
+
 @router.get("/monthly/initial-data")
 async def get_monthly_initial_data(
     current_user: User = Depends(get_current_active_user),

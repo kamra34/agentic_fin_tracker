@@ -217,6 +217,34 @@ class ExpenseService:
             for row in result
         ]
 
+    def get_monthly_totals(self, user_id: int) -> List[Dict]:
+        """What every month with expenses in it adds up to, oldest first: the whole month,
+        and the part that is paid. For choosing a month from an overview of them all."""
+        year = extract('year', Expense.date)
+        month = extract('month', Expense.date)
+        rows = self.db.query(
+            year.label('year'),
+            month.label('month'),
+            func.sum(Expense.amount).label('total'),
+            func.count(Expense.id).label('count'),
+        ).filter(Expense.user_id == user_id).group_by(year, month).order_by(year, month).all()
+        paid = {
+            (int(row.year), int(row.month)): float(row.total or 0)
+            for row in self.db.query(
+                year.label('year'), month.label('month'), func.sum(Expense.amount).label('total'),
+            ).filter(Expense.user_id == user_id, Expense.status == True).group_by(year, month).all()  # noqa: E712
+        }
+        return [
+            {
+                'year': int(row.year),
+                'month': int(row.month),
+                'total': float(row.total or 0),
+                'paid': paid.get((int(row.year), int(row.month)), 0.0),
+                'count': int(row.count or 0),
+            }
+            for row in rows
+        ]
+
     def get_categories_with_subcategories(self, user_id: int) -> List[Dict]:
         """Get all categories with their subcategories and expense counts"""
         # Get all unique category-subcategory combinations with counts

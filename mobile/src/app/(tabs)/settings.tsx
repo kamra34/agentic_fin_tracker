@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { forgetChoices } from "@/components/ExpenseSheet";
 import { Icon, type IconName } from "@/components/Icon";
 import { Button, Card, Divider, Screen, Segmented } from "@/components/ui";
+import { resetAssistant } from "@/lib/assistantStore";
 import { useAuth } from "@/lib/auth";
 import { confirmDestructive } from "@/lib/confirm";
 import { LOCK_AFTER_CHOICES, useLock } from "@/lib/lock";
@@ -39,6 +40,7 @@ export default function SettingsScreen() {
   const signOut = async () => {
     if (!(await confirmDestructive("Sign out?", "You will need your e-mail and password to get back in on this phone.", "Sign out"))) return;
     forgetChoices();
+    resetAssistant();
     await auth.signOut();
     router.replace("/login");
   };
@@ -125,7 +127,7 @@ export default function SettingsScreen() {
             </View>
           ) : null}
           <Text style={[styles.help, { color: theme.text2, marginTop: 12, marginBottom: 0 }]}>
-            Categories, accounts, recurring bills, income and the assistant are on the website.
+            Categories, accounts, recurring bills and income are set up on the website. So is the choice of models the assistant uses.
           </Text>
         </Card>
       </Section>

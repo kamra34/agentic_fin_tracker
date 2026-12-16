@@ -100,6 +100,12 @@ export function subcategoryOf(expense: Expense): string | null {
 
 export const loadOverview = () => apiJson<Overview>("/api/dashboard/overview");
 
+/** What one month's expenses add up to: all of them, and the part that is paid. */
+export type MonthTotal = { year: number; month: number; total: number; paid: number; count: number };
+
+/** Every month with expenses in it, oldest first (for the month picker). */
+export const loadMonthTotals = () => apiJson<MonthTotal[]>("/api/expenses/monthly/totals");
+
 export const loadMonth = (year: number, month: number) => apiJson<MonthData>(`/api/expenses/monthly/all-data?year=${year}&month=${month}`);
 
 /** The lists an expense is filed under: active categories with their subcategories, and payment accounts. */

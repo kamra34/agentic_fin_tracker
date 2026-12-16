@@ -4,10 +4,11 @@ import * as Haptics from "expo-haptics";
 import { CategoryBars } from "@/components/charts";
 import { ExpenseSheet, type ExpenseRequest } from "@/components/ExpenseSheet";
 import { Icon } from "@/components/Icon";
+import { MonthPicker } from "@/components/MonthPicker";
 import { Button, Card, CardTitle, Divider, Empty, Notice, NUM, RoundButton, Screen, Segmented, Skeleton, Stat, useMoney } from "@/components/ui";
 import { describeError } from "@/lib/api";
-import { fillMonth, loadMonth, subcategoryOf, updateExpense, type Expense, type MonthData } from "@/lib/data";
-import { dayLabel, isoDate, monthLabel, shiftMonth } from "@/lib/format";
+import { fillMonth, loadMonth, loadMonthTotals, subcategoryOf, updateExpense, type Expense, type MonthData } from "@/lib/data";
+import { dayLabel, isoDate, MONTHS, shiftMonth } from "@/lib/format";
 import { useTheme } from "@/lib/theme";
 import { useCategoryColors } from "@/lib/useCategoryColors";
 import { dataChanged, useLoad } from "@/lib/useLoad";
@@ -24,11 +25,16 @@ export default function MonthScreen() {
   const now = new Date();
   const [at, setAt] = useState({ year: now.getFullYear(), month: now.getMonth() + 1 });
   const month = useLoad(() => loadMonth(at.year, at.month), `month-${at.year}-${at.month}`);
+  // What every month adds up to, for the month picker. Without it the picker still works, with empty tiles.
+  const totals = useLoad(loadMonthTotals, "month-totals");
+  const [picking, setPicking] = useState(false);
   const isNow = at.year === now.getFullYear() && at.month === now.getMonth() + 1;
   return (
     <Screen
-      eyebrow={isNow ? "This month" : String(at.year)}
-      title={isNow ? monthLabel(at.year, at.month) : monthLabel(at.year, at.month).split(" ")[0]}
+      eyebrow={isNow ? `This month · ${at.year}` : String(at.year)}
+      title={MONTHS[at.month - 1]}
+      onTitlePress={() => setPicking(true)}
+      titleHint="Opens the month picker"
       right={
         <View style={{ flexDirection: "row", gap: 8 }}>
           <RoundButton icon="left" label="The month before" onPress={() => setAt(shiftMonth(at.year, at.month, -1))} theme={theme} />
@@ -38,6 +44,7 @@ export default function MonthScreen() {
       refreshing={month.refreshing}
       onRefresh={() => void month.refresh()}
     >
+      <MonthPicker visible={picking} value={at} totals={totals.data} onPick={setAt} onClose={() => setPicking(false)} />
       {month.error ? <Notice text={month.error} onRetry={() => void month.reload()} /> : null}
       {month.data ? (
         <Loaded data={month.data} year={at.year} month={at.month} isNow={isNow} />
