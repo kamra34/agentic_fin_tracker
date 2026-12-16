@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.dependencies import get_current_active_user
@@ -9,6 +9,7 @@ from app.services.income_service import IncomeService
 from app.services.expense_template_service import ExpenseTemplateService
 from app.services.analytics_service import AnalyticsService
 from app.services.savings_service import SavingsService
+from app.services.overview_service import OverviewService
 
 router = APIRouter()
 
@@ -60,3 +61,23 @@ async def get_expense_analytics_detail(
     """Get detailed expense analytics for the deep-dive page"""
     service = AnalyticsService(db)
     return service.get_expense_analysis_detail(current_user.id)
+
+
+@router.get("/overview")
+async def get_overview(
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    """Everything the home screen shows, in one request: this month's cash flow and pace,
+    12-month series, category comparison, unpaid items, wealth history, health guide, insights."""
+    return OverviewService(db).get_overview(current_user)
+
+
+@router.get("/daily-spend")
+async def get_daily_spend(
+    days: int = Query(365, ge=7, le=1100),
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    """Paid spending per day for the last `days` days (spending calendar)."""
+    return OverviewService(db).daily_spend(current_user.id, days=days)

@@ -1,0 +1,185 @@
+This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
+
+## Expo has changed — do not trust your training data
+
+Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:
+
+1. Read the major version of the `expo` package in `package.json`.
+2. Fetch the matching versioned docs: `https://docs.expo.dev/versions/v<major>.0.0/`
+3. For anything else, fetch https://docs.expo.dev/llms.txt — an index of all Expo docs with corrections to common LLM misconceptions. Follow its links to the specific page you need; never answer from memory.
+
+## Commands
+
+Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
+
+```bash
+npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
+npx expo start              # start the dev server
+npx expo lint               # lint
+npx tsc --noEmit            # typecheck
+npx expo-doctor             # diagnose dependency and config issues
+npx expo install --fix      # fix incompatible package versions
+```
+
+Run lint and typecheck before declaring any task done.
+
+## Navigation & Routing
+
+- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
+- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
+- Docs: https://docs.expo.dev/router/introduction.md
+
+## Building with EAS
+
+Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
+Docs: https://docs.expo.dev/eas/index.md
+
+## Rules
+
+- If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
+- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
+- Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+---
+
+---
+
+# FinTrack phone app: project notes
+
+Everything above is Expo's generic guidance. Everything below is specific to
+this app and takes precedence.
+
+## What this app is
+
+**FinTrack** for iPhone: the same account and data as the website
+(`../frontend`), talking to the same server (`../backend`). It is the part of
+FinTrack you use standing in a shop or on the sofa: see what is left this
+month, add an expense, tick bills as paid, update what the savings are worth.
+Setting things up (categories, accounts, recurring bills, income) and the
+assistant stay on the website.
+
+Four tabs and one button:
+
+| Screen | File | What it shows |
+| --- | --- | --- |
+| Home | `src/app/(tabs)/index.tsx` | Left this month, bills still to pay (tap the circle to mark paid), spending pace, money health, categories, six months, insights |
+| Month | `src/app/(tabs)/month.tsx` | Any month: totals, categories, every expense by day (tap to change, circle to mark paid), income, "add recurring" |
+| Wealth | `src/app/(tabs)/wealth.tsx` | Net worth, value over time, each savings account (tap to record a new value, a deposit or a withdrawal) |
+| Settings | `src/app/(tabs)/settings.tsx` | Face ID lock, hide amounts, appearance, version, sign out |
+| + | `src/components/ExpenseSheet.tsx` | Add an expense from anywhere |
+
+### Signing in and Face ID
+
+- The password is typed once (`src/app/login.tsx`). The server's access token
+  (short-lived) and refresh token (60 days, renewed each time it is used) are
+  kept in the phone's encrypted storage (`src/lib/auth.tsx`, `storage.ts`).
+  `src/lib/api.ts` renews the access token quietly when the server answers 401.
+- After that the app opens with **Face ID** (`src/lib/lock.tsx`,
+  `biometrics.ts`). The lock is on unless it was switched off in Settings; it
+  can only be switched on after one successful Face ID. Settings also has
+  "Ask again after being away": right away, 1 minute (the default) or 5 minutes.
+- While the lock is on, the same cover hides the app whenever it is not in
+  front, so amounts do not show in the app switcher.
+- Face ID does not replace the password on the server: it guards the tokens
+  already on the phone. Signing out deletes them, and then the password is
+  needed again.
+
+### The look
+
+The website's design, as a phone app: the same colours (`src/lib/theme.ts`
+mirrors `../frontend/src/styles/tokens.css`), dark by default, light when the
+phone is light or Settings says so. Text is the system font. Amounts use
+`NUM` (tabular digits) and go through `useMoney()` (`src/components/ui.tsx`),
+which turns every amount into dots when "Hide amounts" is on.
+
+Charts (`src/components/charts.tsx`) follow the website's rules: a category
+keeps one colour everywhere (`src/lib/useCategoryColors.ts`), income is the
+first series colour and spending the second, one scale per chart, and text is
+never set in a series colour. A touch on a chart reads out the point under
+the finger.
+
+## Identifiers
+
+| What | Value |
+| --- | --- |
+| App name | FinTrack |
+| Expo slug / scheme | `fintrack` |
+| Bundle identifier | `com.kamra34.fintrack` |
+| Expo owner | `kamra34` |
+| Server address | `https://agenticfintracker-production.up.railway.app` (`src/lib/config.ts`; Railway deploys the `main` branch) |
+| Expo project | `@kamra34/fintrack`, id `5cc99292-cc63-4e7c-a29f-05cdcb709162` |
+| Update channel | `production` |
+| App Store Connect app id | not created yet: goes in `eas.json` → `submit.production.ios.ascAppId` |
+
+The package versions are the ones the owner's other two apps ship with
+(`expo` 58.0.x). `expo-doctor` suggests newer 58.1 versions; move to them in a
+change of their own, with a build the owner can test.
+
+## Shipping
+
+The server must be deployed before the app: Home needs
+`/api/dashboard/overview` and sign-in needs `/api/auth/refresh`.
+
+1. Raise `APP_UPDATE` in `src/lib/version.ts` by one (Settings shows
+   "version (build) · update N").
+2. Run `npx tsc --noEmit` and `npx expo lint`.
+3. From this folder (in a cloud session, on the environment that holds the
+   Expo token, with `EXPO_TOKEN=proxy-injected` in front):
+   - Only JavaScript changed:
+     `EAS_NO_VCS=1 EAS_PROJECT_ROOT=$PWD npx eas-cli@latest update --channel production --platform ios --message "…" --non-interactive`
+   - A new native module or a change in `app.json` (raise `version` in
+     `app.json` too; `runtimeVersion` follows it):
+     `EAS_NO_VCS=1 EAS_PROJECT_ROOT=$PWD EAS_BUILD_NO_EXPO_GO_WARNING=true npx eas-cli@latest build --platform ios --profile production --auto-submit --non-interactive --no-wait`
+     then `npx eas-cli@latest build:view <id> --json` to follow it.
+
+The very first build of the app cannot be made with the plain command: with
+nobody at the keyboard, Expo's tool refuses to set up signing for a new app.
+`scripts/eas-first-build.js` answers that one question (reuse the account's
+certificate and App Store Connect key). It was written against eas-cli
+27.11.0; install that version in a scratch folder and point `EAS_CLI_DIR` at
+it. Apple lets no tool create the App Store Connect entry: the owner creates
+it by hand for the bundle identifier, and its Apple ID then goes in `eas.json`.
+
+Running EAS from inside `mobile/` with `EAS_NO_VCS=1 EAS_PROJECT_ROOT=$PWD`
+uploads only this folder, not the whole repository.
+
+## Checking your work without an iPhone
+
+The app also builds for the browser, which is how it is tested here:
+
+```bash
+EXPO_PUBLIC_API_URL=http://localhost:8001 npx expo export --platform web
+```
+
+Serve `dist/` with any static server that answers unknown paths with
+`index.html`, on an origin the backend allows (`ALLOWED_ORIGINS`).
+
+- Open once with `?insets=59,34` to lay the screens out with an iPhone's
+  status bar and home indicator.
+- Face ID does not exist in a browser. Before the page loads, set
+  `window.__testBiometrics = { available: true, authenticate: async () => true }`
+  to stand in for it (return `false` to test a failed attempt).
+- Going to the background is the page becoming hidden (`visibilitychange`).
+- The browser keeps tabs that are not in front in the page; a phone does not.
+
+What the browser cannot show: the real Face ID prompt, the keyboard, haptics,
+the launch screen and over-the-air updates. Say plainly which of these a
+change was not tested for.
+
+## Things to know
+
+- **Pop-ups are not system modals.** `Popup` (`src/components/Sheet.tsx`)
+  draws through `SheetHost` in the root layout. A system modal would sit above
+  the Face ID cover and show amounts on a locked app.
+- **The Face ID prompt makes the app "inactive", not "background".** Only
+  "background" counts as being away; otherwise unlocking would lock again.
+- **Screens wait for the sign-in.** `useLoad` asks for nothing until
+  `auth.status === "signedIn"`; a request sent a moment early goes out
+  without a token.
+- **After saving, call `dataChanged()`** (`src/lib/useLoad.ts`). Every screen
+  that is showing data reloads quietly.
+- **Money and dates are formatted by hand** (`src/lib/format.ts`), not with
+  `Intl`, so every phone shows the same text.
+- **`Alert.alert` does nothing in the browser build.** Ask with
+  `confirmDestructive()` (`src/lib/confirm.ts`).
+- Prefer plain `flex: 1` rows to wrapping grids for text of unknown length.
