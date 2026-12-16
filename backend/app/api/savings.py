@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from typing import List
 from app.core.dependencies import get_db, get_current_user
@@ -15,6 +15,17 @@ from app.models.schemas import (
 from app.services.savings_service import SavingsService
 
 router = APIRouter(prefix="/savings", tags=["savings"])
+
+
+@router.get("/history")
+def get_savings_history(
+    months: int = Query(24, ge=1, le=120),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """Month-end portfolio value and invested capital, oldest first."""
+    from app.services.overview_service import OverviewService
+    return OverviewService(db).savings_history(current_user.id, months=months)
 
 
 # Savings Account Endpoints

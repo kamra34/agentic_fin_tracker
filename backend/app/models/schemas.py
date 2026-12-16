@@ -1,5 +1,6 @@
 from pydantic import BaseModel, Field, EmailStr, field_validator
 from datetime import datetime, date
+from datetime import date as date_type  # alias: fields named "date" shadow the type inside a class body
 from typing import Optional, List
 
 
@@ -53,6 +54,12 @@ class UserResponse(UserBase):
 class Token(BaseModel):
     access_token: str
     token_type: str
+    refresh_token: Optional[str] = None
+    expires_in: Optional[int] = None  # access-token lifetime in seconds
+
+
+class RefreshRequest(BaseModel):
+    refresh_token: str
 
 
 class TokenData(BaseModel):
@@ -86,7 +93,10 @@ class ExpenseCreate(ExpenseBase):
 
 
 class ExpenseUpdate(BaseModel):
-    date: Optional[date] = None
+    # NOTE: annotated with the alias on purpose. "date: Optional[date] = None" makes pydantic
+    # resolve the type to None (the default shadows the class name), which rejected every
+    # real date with a 422 and made the date impossible to edit.
+    date: Optional[date_type] = None
     category_id: Optional[int] = None
     subcategory_id: Optional[int] = None
     subcategory: Optional[str] = Field(None, max_length=50, description="Custom subcategory text (alternative to subcategory_id)")
@@ -101,6 +111,7 @@ class ExpenseResponse(BaseModel):
     date: date
     category_id: int
     subcategory_id: Optional[int] = None
+    subcategory: Optional[str] = None  # custom free-text label, when no subcategory_id is set
     amount: Optional[float]
     status: Optional[bool]
     account_id: Optional[int] = Field(None, description="Payment account (optional for backward compatibility with old data)")

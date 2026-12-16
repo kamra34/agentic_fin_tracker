@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     SECRET_KEY: str
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    # Refresh tokens keep a browser / phone signed in without re-entering the password.
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 60
 
     # OpenAI Configuration
     OPENAI_API_KEY: str

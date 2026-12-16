@@ -4,10 +4,12 @@ from sqlalchemy.orm import Session
 from datetime import timedelta, datetime
 from app.core.database import get_db
 from app.core.config import settings
-from app.core.security import create_access_token
+from app.core.security import (
+    create_access_token, create_refresh_token, decode_refresh_token, password_fingerprint
+)
 from app.core.dependencies import get_current_active_user
 from app.core.useragent import parse_device
-from app.models.schemas import Token, UserCreate, UserResponse, UserUpdate
+from app.models.schemas import Token, RefreshRequest, UserCreate, UserResponse, UserUpdate
 from app.services.user_service import UserService
 from app.models.user import User
 from app.models.audit import LoginEvent
@@ -79,12 +81,45 @@ async def login(
 
     _record_login(db, request, user=user, email=user.email, success=True)
 
+    return _issue_tokens(user)
+
+
+def _issue_tokens(user: User) -> dict:
+    """Access token + refresh token pair for a signed-in user."""
     access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     access_token = create_access_token(
         data={"sub": user.email}, expires_delta=access_token_expires
     )
+    return {
+        "access_token": access_token,
+        "token_type": "bearer",
+        "refresh_token": create_refresh_token(user.email, user.hashed_password),
+        "expires_in": settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+    }
 
-    return {"access_token": access_token, "token_type": "bearer"}
+
+@router.post("/refresh", response_model=Token)
+async def refresh_tokens(body: RefreshRequest, db: Session = Depends(get_db)):
+    """Exchange a valid refresh token for a new access token (and a fresh refresh token).
+
+    Lets the web app and the phone app stay signed in past the short access-token
+    lifetime. A refresh token stops working when it expires, when the account is
+    deactivated, or as soon as the password changes.
+    """
+    invalid = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Session expired. Please sign in again.",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    payload = decode_refresh_token(body.refresh_token)
+    if payload is None:
+        raise invalid
+    user = UserService(db).get_user_by_email(payload["sub"])
+    if user is None or not user.is_active:
+        raise invalid
+    if payload.get("pv") != password_fingerprint(user.hashed_password):
+        raise invalid
+    return _issue_tokens(user)
 
 
 @router.get("/me", response_model=UserResponse)
@@ -103,4 +138,11 @@ async def update_profile(
 ):
     """Update current user profile"""
     service = UserService(db)
+    if user_update.email and user_update.email != current_user.email:
+        existing = service.get_user_by_email(user_update.email)
+        if existing and existing.id != current_user.id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Email already registered"
+            )
     return service.update_user(current_user.id, user_update)

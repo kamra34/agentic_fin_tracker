@@ -6,11 +6,12 @@ from app.core.database import get_db
 from app.core.dependencies import get_current_active_user
 from app.models.schemas import (
     ExpenseCreate, ExpenseUpdate, ExpenseResponse, MonthlyAccountAllocation,
-    ExpenseTemplateCreate, ExpenseTemplateUpdate, ExpenseTemplateResponse
+    ExpenseTemplateCreate, ExpenseTemplateUpdate, ExpenseTemplateResponse, CategoryResponse
 )
 from app.models.user import User
 from app.services.expense_service import ExpenseService
 from app.services.expense_template_service import ExpenseTemplateService
+from app.services.overview_service import OverviewService
 
 router = APIRouter()
 
@@ -260,7 +261,10 @@ async def get_monthly_initial_data(
 
     return {
         "months": expense_service.get_available_months(current_user.id),
-        "categories": category_service.get_categories(current_user.id),
+        "categories": [
+            CategoryResponse.model_validate(c)
+            for c in category_service.get_categories(current_user.id)
+        ],
         "accounts": accounts
     }
 
@@ -310,6 +314,7 @@ async def get_monthly_all_data(
         "income_total": {"total": income_service.get_monthly_total(current_user.id, month_str)},
         "income_allocation": income_service.get_monthly_income_allocation(current_user.id, month_str),
         "owner_net": income_service.get_monthly_owner_net(current_user.id, year, month, expense_service),
+        "comparison": OverviewService(db).month_comparison(current_user.id, year, month),
     }
 
 
