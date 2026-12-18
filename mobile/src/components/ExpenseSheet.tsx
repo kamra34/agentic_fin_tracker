@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { Appear } from "@/components/assistant/Orb";
 import { soft } from "@/components/assistant/Turn";
@@ -42,7 +42,8 @@ function shiftDay(date: string, days: number): string {
  * Add or change an expense: the amount first and large, then what it was and
  * where it belongs. The choices used most often are offered first, and a
  * choice that has been made folds down to one line. The last account used is
- * remembered while the app is open.
+ * remembered while the app is open. A new expense is saved as paid; changing
+ * one leaves its paid mark as it was (the circle in the lists changes that).
  */
 export function ExpenseSheet({ request, onClose }: { request: ExpenseRequest | null; onClose: () => void }) {
   return request ? <ExpenseForm key={request.expense?.id ?? "new"} request={request} onClose={onClose} /> : null;
@@ -64,7 +65,6 @@ function ExpenseForm({ request, onClose }: { request: ExpenseRequest; onClose: (
   const [allCategories, setAllCategories] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [date, setDate] = useState(editing?.date?.slice(0, 10) ?? request.date ?? isoDate());
-  const [paid, setPaid] = useState(editing ? editing.status : true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -167,7 +167,7 @@ function ExpenseForm({ request, onClose }: { request: ExpenseRequest; onClose: (
     setBusy(true);
     setError(null);
     try {
-      const input = { date, amount: value, category_id: categoryId, subcategory_id: subcategoryId, subcategory: subcategoryId === null ? typed || null : null, account_id: accountId, status: paid };
+      const input = { date, amount: value, category_id: categoryId, subcategory_id: subcategoryId, subcategory: subcategoryId === null ? typed || null : null, account_id: accountId, status: editing ? editing.status : true };
       if (editing) await updateExpense(editing.id, input);
       else await createExpense(input);
       rememberAccount(accountId);
@@ -331,14 +331,6 @@ function ExpenseForm({ request, onClose }: { request: ExpenseRequest; onClose: (
               <Icon name="right" size={20} color={theme.text} />
             </Pressable>
           </View>
-
-          <View style={styles.paidRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: theme.text, fontSize: 16 }}>Already paid</Text>
-              <Text style={{ color: theme.text2, fontSize: 13, lineHeight: 18 }}>Off means it is planned and still to pay.</Text>
-            </View>
-            <Switch value={paid} onValueChange={setPaid} trackColor={{ true: theme.accent, false: theme.surface3 }} accessibilityLabel="Already paid" />
-          </View>
         </>
       ) : null}
 
@@ -446,7 +438,6 @@ const styles = StyleSheet.create({
   amount: { flex: 1, fontSize: 40, fontWeight: "700", letterSpacing: -1, fontVariant: ["tabular-nums"], paddingVertical: 0, minWidth: 0 },
   label: { fontSize: 13, fontWeight: "600", marginTop: 16, marginBottom: 8 },
   line: { gap: 8, paddingRight: 4 },
-  dateRow: { flexDirection: "row", alignItems: "center", height: 48, borderRadius: 24, borderWidth: 1, paddingHorizontal: 6 },
+  dateRow: { flexDirection: "row", alignItems: "center", height: 48, borderRadius: 24, borderWidth: 1, paddingHorizontal: 6, marginBottom: 8 },
   dateStep: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
-  paidRow: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 16, marginBottom: 4 },
 });

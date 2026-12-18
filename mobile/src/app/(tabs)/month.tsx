@@ -5,20 +5,13 @@ import { CategoryBars } from "@/components/charts";
 import { ExpenseSheet, type ExpenseRequest } from "@/components/ExpenseSheet";
 import { Icon } from "@/components/Icon";
 import { MonthPicker } from "@/components/MonthPicker";
-import { Button, Card, CardTitle, Divider, Empty, Notice, NUM, RoundButton, Screen, Segmented, Skeleton, Stat, useMoney } from "@/components/ui";
+import { Button, Card, CardTitle, Divider, Empty, Notice, NUM, RoundButton, Screen, Skeleton, Stat, useMoney } from "@/components/ui";
 import { describeError } from "@/lib/api";
 import { fillMonth, loadMonth, loadMonthTotals, subcategoryOf, updateExpense, type Expense, type MonthData } from "@/lib/data";
 import { dayLabel, isoDate, MONTHS, shiftMonth } from "@/lib/format";
 import { useTheme } from "@/lib/theme";
 import { useCategoryColors } from "@/lib/useCategoryColors";
 import { dataChanged, useLoad } from "@/lib/useLoad";
-
-type Filter = "all" | "open" | "paid";
-const FILTERS = [
-  { value: "all", label: "All" },
-  { value: "open", label: "To pay" },
-  { value: "paid", label: "Paid" },
-] as const;
 
 export default function MonthScreen() {
   const theme = useTheme();
@@ -62,7 +55,6 @@ export default function MonthScreen() {
 function Loaded({ data, year, month, isNow }: { data: MonthData; year: number; month: number; isNow: boolean }) {
   const theme = useTheme();
   const money = useMoney();
-  const [filter, setFilter] = useState<Filter>("all");
   const [request, setRequest] = useState<ExpenseRequest | null>(null);
   const [filling, setFilling] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -90,14 +82,13 @@ function Loaded({ data, year, month, isNow }: { data: MonthData; year: number; m
   }, [expenses]);
 
   const days = useMemo(() => {
-    const shown = expenses.filter((e) => (filter === "all" ? true : filter === "paid" ? e.status : !e.status));
     const byDay = new Map<string, Expense[]>();
-    for (const e of [...shown].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.id - a.id))) {
+    for (const e of [...expenses].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.id - a.id))) {
       const key = e.date.slice(0, 10);
       byDay.set(key, [...(byDay.get(key) ?? []), e]);
     }
     return [...byDay.entries()];
-  }, [expenses, filter]);
+  }, [expenses]);
 
   const toggle = async (expense: Expense) => {
     const next = !expense.status;
@@ -181,7 +172,6 @@ function Loaded({ data, year, month, isNow }: { data: MonthData; year: number; m
 
           <Card>
             <CardTitle note={`${data.expenses.length}`}>Expenses</CardTitle>
-            <Segmented options={FILTERS} value={filter} onChange={setFilter} />
             {days.length ? (
               days.map(([day, list]) => (
                 <View key={day}>
@@ -230,7 +220,7 @@ function Loaded({ data, year, month, isNow }: { data: MonthData; year: number; m
               ))
             ) : (
               <Text style={{ color: theme.text2, fontSize: 15, lineHeight: 21, paddingVertical: 18, textAlign: "center" }}>
-                {filter === "open" ? "Nothing left to pay this month." : filter === "paid" ? "Nothing is marked paid yet." : "No expenses in this month yet."}
+                No expenses in this month yet.
               </Text>
             )}
           </Card>

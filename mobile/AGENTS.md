@@ -115,6 +115,11 @@ and a new expense starts on the account used last, or else most. If the
 request fails the lists are in name order. A choice that has been made folds
 down to one line with "Change".
 
+The sheet does not ask whether an expense is paid, and the Month list has no
+All / To pay / Paid filter (the owner asked for both to go). A new expense is
+saved as paid; changing one leaves its paid mark as it was. The circle beside
+an expense in the lists still marks it paid or not.
+
 ### The month picker
 
 `MonthPicker` is a pop-up with the years as a strip of small charts and the
