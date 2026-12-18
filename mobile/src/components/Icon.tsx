@@ -13,6 +13,7 @@ const ICONS = {
   wealth: [{ d: "M4 17l5-6 4 3.5L20 6M15 6h5v5" }],
   settings: [{ d: "M4 7h9M18 7h2M4 17h2M11 17h9" }, { circle: [15.5, 7, 2.5] }, { circle: [8.5, 17, 2.5] }],
   plus: [{ d: "M12 5v14M5 12h14" }],
+  info: [{ circle: [12, 12, 8.5] }, { d: "M12 11v5.5M12 7.700h.01" }],
   close: [{ d: "M6 6l12 12M18 6L6 18" }],
   check: [{ d: "M5 12.5l4.5 4.5L19 7.5" }],
   left: [{ d: "M14 6l-6 6 6 6" }],

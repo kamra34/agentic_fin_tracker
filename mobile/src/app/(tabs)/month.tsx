@@ -1,17 +1,21 @@
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import * as Haptics from "expo-haptics";
 import { CategoryBars } from "@/components/charts";
+import { ExpenseRow } from "@/components/ExpenseRow";
 import { ExpenseSheet, type ExpenseRequest } from "@/components/ExpenseSheet";
 import { Icon } from "@/components/Icon";
+import { MoneyFlows, SplitBar } from "@/components/MoneyFlows";
 import { MonthPicker } from "@/components/MonthPicker";
 import { Button, Card, CardTitle, Divider, Empty, Notice, NUM, RoundButton, Screen, Skeleton, Stat, useMoney } from "@/components/ui";
 import { describeError } from "@/lib/api";
-import { fillMonth, loadMonth, loadMonthTotals, subcategoryOf, updateExpense, type Expense, type MonthData } from "@/lib/data";
+import { fillMonth, loadAccounts, loadMonth, loadMonthTotals, subcategoryOf, type Account, type Expense, type MonthData } from "@/lib/data";
+import { buildFlows } from "@/lib/flows";
 import { dayLabel, isoDate, MONTHS, shiftMonth } from "@/lib/format";
 import { useTheme } from "@/lib/theme";
 import { useCategoryColors } from "@/lib/useCategoryColors";
 import { dataChanged, useLoad } from "@/lib/useLoad";
+
+const NO_ACCOUNTS: Account[] = [];
 
 export default function MonthScreen() {
   const theme = useTheme();
@@ -20,8 +24,11 @@ export default function MonthScreen() {
   const month = useLoad(() => loadMonth(at.year, at.month), `month-${at.year}-${at.month}`);
   // What every month adds up to, for the month picker. Without it the picker still works, with empty tiles.
   const totals = useLoad(loadMonthTotals, "month-totals");
+  // Which account tops up which. Without it the flows still show, each account under its own owner.
+  const accounts = useLoad(loadAccounts, "accounts");
   const [picking, setPicking] = useState(false);
   const isNow = at.year === now.getFullYear() && at.month === now.getMonth() + 1;
+  const ready = month.data && (accounts.data || !accounts.loading);
   return (
     <Screen
       eyebrow={isNow ? `This month · ${at.year}` : String(at.year)}
@@ -39,46 +46,44 @@ export default function MonthScreen() {
     >
       <MonthPicker visible={picking} value={at} totals={totals.data} onPick={setAt} onClose={() => setPicking(false)} />
       {month.error ? <Notice text={month.error} onRetry={() => void month.reload()} /> : null}
-      {month.data ? (
-        <Loaded data={month.data} year={at.year} month={at.month} isNow={isNow} />
-      ) : month.loading ? (
+      {ready && month.data ? (
+        <Loaded data={month.data} accounts={accounts.data ?? NO_ACCOUNTS} year={at.year} month={at.month} isNow={isNow} />
+      ) : month.loading || accounts.loading ? (
         <>
           <Skeleton height={120} />
-          <Skeleton height={220} />
           <Skeleton height={260} />
+          <Skeleton height={220} />
         </>
       ) : null}
     </Screen>
   );
 }
 
-function Loaded({ data, year, month, isNow }: { data: MonthData; year: number; month: number; isNow: boolean }) {
+function Loaded({ data, accounts, year, month, isNow }: { data: MonthData; accounts: Account[]; year: number; month: number; isNow: boolean }) {
   const theme = useTheme();
   const money = useMoney();
   const [request, setRequest] = useState<ExpenseRequest | null>(null);
   const [filling, setFilling] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  /** Paid marks that were tapped and are on their way to the server: id → the new state. */
-  const [pending, setPending] = useState<Record<number, boolean>>({});
+  const [byCategory, setByCategory] = useState(false);
 
-  const expenses = useMemo(() => data.expenses.map((e) => (e.id in pending ? { ...e, status: pending[e.id] } : e)), [data.expenses, pending]);
-  const income = data.income_total?.total ?? data.incomes.reduce((sum, i) => sum + i.amount, 0);
-  const spent = expenses.filter((e) => e.status).reduce((sum, e) => sum + (e.amount ?? 0), 0);
-  const planned = expenses.filter((e) => !e.status).reduce((sum, e) => sum + (e.amount ?? 0), 0);
-  const left = income - spent - planned;
+  const { expenses, incomes } = data;
+  const flows = useMemo(() => buildFlows(expenses, incomes, accounts), [expenses, incomes, accounts]);
+  const income = data.income_total?.total ?? flows.in;
+  const out = flows.out;
+  const left = income - out;
 
   const colors = useCategoryColors();
 
   const categories = useMemo(() => {
     const byId = new Map<number, { id: number; name: string; amount: number }>();
     for (const e of expenses) {
-      if (!e.status) continue;
       const row = byId.get(e.category_id) ?? { id: e.category_id, name: e.category_name ?? "Other", amount: 0 };
       row.amount += e.amount ?? 0;
       byId.set(e.category_id, row);
     }
-    return [...byId.values()].sort((a, b) => b.amount - a.amount);
+    return [...byId.values()].filter((row) => row.amount > 0).sort((a, b) => b.amount - a.amount);
   }, [expenses]);
 
   const days = useMemo(() => {
@@ -89,22 +94,6 @@ function Loaded({ data, year, month, isNow }: { data: MonthData; year: number; m
     }
     return [...byDay.entries()];
   }, [expenses]);
-
-  const toggle = async (expense: Expense) => {
-    const next = !expense.status;
-    setPending((current) => ({ ...current, [expense.id]: next }));
-    setError(null);
-    void Haptics.selectionAsync().catch(() => {});
-    try {
-      await updateExpense(expense.id, { status: next });
-      dataChanged();
-    } catch (err) {
-      setError(describeError(err));
-    } finally {
-      // The fresh list has the saved state; until it arrives the row keeps what was tapped.
-      setTimeout(() => setPending(({ [expense.id]: _done, ...rest }) => rest), 600);
-    }
-  };
 
   const fill = async () => {
     setFilling(true);
@@ -122,24 +111,27 @@ function Loaded({ data, year, month, isNow }: { data: MonthData; year: number; m
   };
 
   const prev = data.comparison?.prev_total ?? 0;
-  const diff = spent + planned - prev;
+  const diff = out - prev;
   // A new expense lands in the month on screen: today in this month, otherwise its first day.
   const newDate = isNow ? isoDate() : `${year}-${String(month).padStart(2, "0")}-01`;
-  const nothing = data.expenses.length === 0 && data.incomes.length === 0;
+  const nothing = expenses.length === 0 && incomes.length === 0;
+  const accountName = (id: number | null | undefined) => (id == null ? null : (accounts.find((account) => account.id === id)?.name ?? null));
 
   return (
     <>
       <Card>
         <View style={styles.stats}>
           <Stat label="Income" value={money.round(income)} />
-          <Stat label="Spent" value={money.round(spent)} />
-        </View>
-        <View style={[styles.stats, { marginTop: 14 }]}>
-          <Stat label="To pay" value={money.round(planned)} />
+          <Stat label="Going out" value={money.round(out)} />
           <Stat label="Left" value={money.round(left)} tone={left < 0 ? "down" : undefined} />
         </View>
+        {income > 0 || out > 0 ? (
+          <View style={{ marginTop: 14 }}>
+            <SplitBar income={income} out={out} theme={theme} />
+          </View>
+        ) : null}
         {prev > 0 && !nothing ? (
-          <Text style={[{ color: theme.text2, fontSize: 14, lineHeight: 20, marginTop: 14 }, NUM]}>
+          <Text style={[{ color: theme.text2, fontSize: 14, lineHeight: 20, marginTop: 12 }, NUM]}>
             {diff === 0 ? "The same as the month before." : `${money.round(Math.abs(diff))} ${diff > 0 ? "more" : "less"} going out than the month before.`}
           </Text>
         ) : null}
@@ -159,86 +151,101 @@ function Loaded({ data, year, month, isNow }: { data: MonthData; year: number; m
         </Card>
       ) : (
         <>
+          <MoneyFlows flows={flows} onEdit={(expense) => setRequest({ expense })} />
+
           {categories.length ? (
             <Card>
-              <CardTitle note="Paid">By category</CardTitle>
-              <CategoryBars
-                rows={categories.map((c) => ({ ...c, usual: data.comparison?.by_category?.[String(c.id)]?.avg3, color: colors.get(c.id) ?? theme.seriesOther }))}
-                format={money.round}
-                usualLabel="A usual month (average of the three before)"
-              />
+              <Pressable
+                onPress={() => setByCategory((shown) => !shown)}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: byCategory }}
+                aria-expanded={byCategory}
+                accessibilityLabel={`By category, ${categories.length}. ${byCategory ? "Hide" : "Show"}`}
+                hitSlop={8}
+                style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+              >
+                <View style={styles.fold}>
+                  <Text style={{ color: theme.text, fontSize: 16, fontWeight: "600", flex: 1 }}>By category</Text>
+                  <Text style={[{ color: theme.text2, fontSize: 14 }, NUM]}>{categories.length}</Text>
+                  <View style={{ transform: [{ rotate: byCategory ? "180deg" : "0deg" }] }}>
+                    <Icon name="down" size={18} color={theme.text2} />
+                  </View>
+                </View>
+                {byCategory ? null : (
+                  <View style={styles.shares}>
+                    {categories.map((c) => (
+                      <View key={c.id} style={{ flex: Math.max(c.amount / out, 0.012), height: 8, borderRadius: 4, backgroundColor: colors.get(c.id) ?? theme.seriesOther }} />
+                    ))}
+                  </View>
+                )}
+              </Pressable>
+              {byCategory ? (
+                <View style={{ marginTop: 14 }}>
+                  <CategoryBars
+                    rows={categories.map((c) => ({ ...c, usual: data.comparison?.by_category?.[String(c.id)]?.avg3, color: colors.get(c.id) ?? theme.seriesOther }))}
+                    format={money.round}
+                    usualLabel="A usual month (average of the three before)"
+                  />
+                </View>
+              ) : null}
             </Card>
           ) : null}
 
           <Card>
-            <CardTitle note={`${data.expenses.length}`}>Expenses</CardTitle>
+            <CardTitle note={`${expenses.length}`}>Expenses</CardTitle>
             {days.length ? (
-              days.map(([day, list]) => (
-                <View key={day}>
-                  <Text style={[styles.day, { color: theme.text2 }]}>{dayLabel(day)}</Text>
-                  {list.map((expense, index) => {
-                    const name = subcategoryOf(expense) ?? expense.category_name ?? "Expense";
-                    const under = [subcategoryOf(expense) ? expense.category_name : null, expense.account?.name].filter(Boolean).join(" · ");
-                    return (
-                      <View key={expense.id}>
-                        {index ? <Divider /> : null}
-                        <View style={styles.row}>
-                          <Pressable
-                            onPress={() => void toggle(expense)}
-                            accessibilityRole="checkbox"
-                            accessibilityState={{ checked: expense.status }}
-                            accessibilityLabel={`${name} paid`}
-                            hitSlop={10}
-                            style={[styles.check, { borderColor: expense.status ? theme.accent : theme.borderStrong, backgroundColor: expense.status ? theme.accent : "transparent" }]}
-                          >
-                            {expense.status ? <Icon name="check" size={16} color={theme.accentInk} strokeWidth={2.6} /> : null}
-                          </Pressable>
-                          <Pressable
-                            onPress={() => setRequest({ expense })}
-                            accessibilityRole="button"
-                            accessibilityLabel={`${name}, ${money.money(expense.amount ?? 0)}, ${expense.status ? "paid" : "to pay"}. Change`}
-                            style={({ pressed }) => [styles.rowBody, { opacity: pressed ? 0.6 : 1 }]}
-                          >
-                            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.get(expense.category_id) ?? theme.seriesOther }} />
-                            <View style={{ flex: 1, minWidth: 0 }}>
-                              <Text numberOfLines={1} style={{ color: theme.text, fontSize: 16 }}>
-                                {name}
-                              </Text>
-                              {under ? (
-                                <Text numberOfLines={1} style={{ color: theme.text2, fontSize: 13 }}>
-                                  {under}
-                                </Text>
-                              ) : null}
-                            </View>
-                            <Text style={[{ color: expense.status ? theme.text : theme.text2, fontSize: 16, fontWeight: "600" }, NUM]}>{money.money(expense.amount ?? 0)}</Text>
-                          </Pressable>
+              days.map(([day, list], dayIndex) => (
+                <View key={day} style={dayIndex ? { marginTop: 14 } : null}>
+                  <View style={[styles.day, { backgroundColor: theme.surface2 }]}>
+                    <Text style={{ color: theme.text2, fontSize: 13, fontWeight: "600" }}>{dayLabel(day)}</Text>
+                    {list.length > 1 ? <Text style={[{ color: theme.text2, fontSize: 13 }, NUM]}>{money.round(list.reduce((sum, e) => sum + (e.amount ?? 0), 0))}</Text> : null}
+                  </View>
+                  {list.map((expense, index) => (
+                    <View key={expense.id}>
+                      {index ? (
+                        <View style={{ marginLeft: 50 }}>
+                          <Divider />
                         </View>
-                      </View>
-                    );
-                  })}
+                      ) : null}
+                      <ExpenseRow
+                        expense={expense}
+                        color={colors.get(expense.category_id) ?? theme.seriesOther}
+                        under={[subcategoryOf(expense) ? expense.category_name : null, expense.account?.name].filter(Boolean).join(" · ")}
+                        onPress={() => setRequest({ expense })}
+                      />
+                    </View>
+                  ))}
                 </View>
               ))
             ) : (
-              <Text style={{ color: theme.text2, fontSize: 15, lineHeight: 21, paddingVertical: 18, textAlign: "center" }}>
-                No expenses in this month yet.
-              </Text>
+              <Text style={{ color: theme.text2, fontSize: 15, lineHeight: 21, paddingVertical: 18, textAlign: "center" }}>No expenses in this month yet.</Text>
             )}
           </Card>
 
-          {data.incomes.length ? (
+          {incomes.length ? (
             <Card>
               <CardTitle note={money.round(income)}>Income</CardTitle>
-              {data.incomes.map((item, index) => (
-                <View key={item.id}>
-                  {index ? <Divider /> : null}
-                  <View style={[styles.row, { minHeight: 48 }]}>
-                    <Text numberOfLines={1} style={{ color: theme.text, fontSize: 16, flex: 1 }}>
-                      {item.source_name}
-                    </Text>
-                    <Text style={[{ color: theme.text, fontSize: 16, fontWeight: "600" }, NUM]}>{money.money(item.amount)}</Text>
+              {incomes.map((item, index) => {
+                const lands = accountName(item.account_id);
+                return (
+                  <View key={item.id}>
+                    {index ? <Divider /> : null}
+                    <View style={styles.row}>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text numberOfLines={1} style={{ color: theme.text, fontSize: 16, lineHeight: 21, fontWeight: "500" }}>
+                          {item.source_name}
+                        </Text>
+                        {lands ? (
+                          <Text numberOfLines={1} style={{ color: theme.text2, fontSize: 13, lineHeight: 17 }}>
+                            On {lands}
+                          </Text>
+                        ) : null}
+                      </View>
+                      <Text style={[{ color: theme.text, fontSize: 16, fontWeight: "600" }, NUM]}>{money.money(item.amount)}</Text>
+                    </View>
                   </View>
-                </View>
-              ))}
+                );
+              })}
             </Card>
           ) : null}
 
@@ -256,8 +263,8 @@ function Loaded({ data, year, month, isNow }: { data: MonthData; year: number; m
 
 const styles = StyleSheet.create({
   stats: { flexDirection: "row", gap: 12 },
-  day: { fontSize: 13, fontWeight: "600", marginTop: 16, marginBottom: 2 },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56 },
-  rowBody: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, minHeight: 56 },
-  check: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: "center", justifyContent: "center" },
+  fold: { flexDirection: "row", alignItems: "center", gap: 8 },
+  shares: { flexDirection: "row", gap: 2, marginTop: 12 },
+  day: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, marginBottom: 2 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingVertical: 8 },
 });

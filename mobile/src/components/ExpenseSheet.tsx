@@ -167,9 +167,10 @@ function ExpenseForm({ request, onClose }: { request: ExpenseRequest; onClose: (
     setBusy(true);
     setError(null);
     try {
-      const input = { date, amount: value, category_id: categoryId, subcategory_id: subcategoryId, subcategory: subcategoryId === null ? typed || null : null, account_id: accountId, status: editing ? editing.status : true };
+      const input = { date, amount: value, category_id: categoryId, subcategory_id: subcategoryId, subcategory: subcategoryId === null ? typed || null : null, account_id: accountId };
+      // A change says nothing about the paid mark, so the server keeps whatever it has. A new expense is paid.
       if (editing) await updateExpense(editing.id, input);
-      else await createExpense(input);
+      else await createExpense({ ...input, status: true });
       rememberAccount(accountId);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       dataChanged();

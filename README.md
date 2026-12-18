@@ -129,6 +129,7 @@ agentic_fin_tracker/
 ### iPhone app (`mobile/`)
 - Expo (React Native) app that uses the same server and account as the website
 - Home, Month, Wealth and Settings tabs, and a + button that adds an expense from anywhere, with a name you can type or pick and the most used categories and accounts first
+- The Month screen leads with the money flows: what to put on each account and what each person has left, with the items behind each one a tap away
 - Ask, in the middle of the tab bar: the assistant, with the same live view of the team at work, charts and saved chats as on the website
 - The assistant's models can be changed from the phone too (Settings, then "Models and web research"; admins only)
 - A month picker on the Month screen: years as small charts, months as tiles that show what each month cost

@@ -63,7 +63,7 @@ Four tabs, the assistant, and one button:
 | Screen | File | What it shows |
 | --- | --- | --- |
 | Home | `src/app/(tabs)/index.tsx` | The standing figures first (monthly income, recurring bills and net monthly from the recurring plan; investments, savings, return and net worth in total), then left this month, bills still to pay (tap the circle to mark paid), spending pace, money health, categories, six months, insights |
-| Month | `src/app/(tabs)/month.tsx` | Any month: totals, categories, every expense by day (tap to change, circle to mark paid), income, "add recurring". Tap the title for the month picker (`src/components/MonthPicker.tsx`) |
+| Month | `src/app/(tabs)/month.tsx` | Any month, and above all its money flows: what has to be put on each account and what each person has left (tap a row for the items behind it). Then categories (folded away until tapped), every expense by day (tap to change), income, "add recurring". Tap the title for the month picker (`src/components/MonthPicker.tsx`) |
 | Ask | `src/app/assistant.tsx` | The assistant: ask about your money, watch the team work, charts, saved chats. Opened from the middle of the tab bar; a screen of its own over the tabs, not a tab |
 | Wealth | `src/app/(tabs)/wealth.tsx` | Net worth, value over time, each savings account (tap to record a new value, a deposit or a withdrawal) |
 | Settings | `src/app/(tabs)/settings.tsx` | Face ID lock, hide amounts, appearance, a row that opens the assistant's team, version, sign out |
@@ -115,10 +115,37 @@ and a new expense starts on the account used last, or else most. If the
 request fails the lists are in name order. A choice that has been made folds
 down to one line with "Change".
 
-The sheet does not ask whether an expense is paid, and the Month list has no
-All / To pay / Paid filter (the owner asked for both to go). A new expense is
-saved as paid; changing one leaves its paid mark as it was. The circle beside
-an expense in the lists still marks it paid or not.
+The sheet does not ask whether an expense is paid, and the Month screen shows
+nothing about paid or not: no filter, no circles, no "to pay" figure (the
+owner asked for all three to go). A new expense is saved as paid; changing one
+does not send the paid mark, so the server keeps what it has. Every expense in
+a month counts on the Month screen, whatever its mark. Home still lists bills
+that are not marked paid (they can only come from the website now) with a
+circle that marks them paid.
+
+### The Month screen: money flows
+
+This is what the app is for: at the start of a month, see how much to move
+onto each payment account, and what is left for each person afterwards.
+
+- `src/lib/flows.ts` `buildFlows` turns the month's expenses and income and
+  the list of accounts into the flows. Per account: what goes out, what lands
+  on it, and what has to be put in (out minus what lands there by itself).
+  Per person: income minus what their accounts pay. An account with "funded
+  by" set on the website counts for the owner of the account that funds it
+  (the chain is followed; a loop ends where it started). Expenses or income
+  without an account fall under "No account".
+- `src/components/MoneyFlows.tsx` draws the two cards. A row is one button
+  (the "i" is part of it) that opens a pop-up: an account's items (tap one to
+  change it) or a person's income and accounts (tap an account to go on to
+  it). Bars grow in when they appear; a bar with money to move has bands of
+  light marching along it (`FlowBar`), an account that pays for itself is
+  grey and still.
+- The figures are worked out in the app from what `/monthly/all-data` and
+  `/api/accounts/` return. The server's own `owner_net` in that response
+  counts only expenses marked paid, so it is not used here.
+- "By category" is one line with a strip of the categories' shares until it
+  is tapped.
 
 ### The month picker
 

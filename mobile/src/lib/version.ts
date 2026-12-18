@@ -8,7 +8,7 @@ import * as Updates from "expo-updates";
  * RAISE THIS BY ONE in every change that ships to phones, whether it goes out
  * as an over-the-air update or inside a new build. See "Shipping" in AGENTS.md.
  */
-export const APP_UPDATE = 6;
+export const APP_UPDATE = 7;
 
 /** "1.0.0 (4) · update 1": app version, the installed build's number, and the update counter. */
 export function versionLabel(): string {

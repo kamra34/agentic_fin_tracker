@@ -66,7 +66,7 @@ export type Expense = {
   account?: { name: string; owner_name?: string | null } | null;
 };
 
-export type Income = { id: number; source_name: string; amount: number; is_one_time?: boolean; description?: string | null };
+export type Income = { id: number; source_name: string; amount: number; is_one_time?: boolean; description?: string | null; account_id?: number | null };
 
 export type MonthData = {
   expenses: Expense[];
@@ -76,7 +76,7 @@ export type MonthData = {
 };
 
 export type Category = { id: number; name: string; is_active?: boolean; category_type?: string | null; subcategories?: { id: number; name: string; is_active?: boolean }[] };
-export type Account = { id: number; name: string; owner_name?: string | null; is_active?: boolean };
+export type Account = { id: number; name: string; owner_name?: string | null; is_active?: boolean; funded_by_account_id?: number | null };
 
 export type SavingsTransaction = { id: number; transaction_type: "deposit" | "withdrawal" | "value_update"; amount: number; transaction_date: string; notes: string | null };
 
@@ -105,6 +105,9 @@ export type MonthTotal = { year: number; month: number; total: number; paid: num
 
 /** Every month with expenses in it, oldest first (for the month picker). */
 export const loadMonthTotals = () => apiJson<MonthTotal[]>("/api/expenses/monthly/totals");
+
+/** Every payment account, with the account each one is topped up from. */
+export const loadAccounts = () => apiJson<Account[]>("/api/accounts/");
 
 export const loadMonth = (year: number, month: number) => apiJson<MonthData>(`/api/expenses/monthly/all-data?year=${year}&month=${month}`);
 
