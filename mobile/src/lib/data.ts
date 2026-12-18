@@ -109,18 +109,54 @@ export const loadMonthTotals = () => apiJson<MonthTotal[]>("/api/expenses/monthl
 export const loadMonth = (year: number, month: number) => apiJson<MonthData>(`/api/expenses/monthly/all-data?year=${year}&month=${month}`);
 
 /** The lists an expense is filed under: active categories with their subcategories, and payment accounts. */
-export async function loadChoices(): Promise<{ categories: Category[]; accounts: Account[] }> {
-  const [categories, accounts] = await Promise.all([apiJson<Category[]>("/api/categories/"), apiJson<Account[]>("/api/accounts/")]);
+/** How often each choice was used for an expense in the past year, most used first, and the names typed by hand. */
+export type Usage = {
+  categories: { id: number; count: number }[];
+  subcategories: { id: number; count: number }[];
+  accounts: { id: number; count: number }[];
+  names: { name: string; category_id: number; count: number }[];
+};
+const NO_USAGE: Usage = { categories: [], subcategories: [], accounts: [], names: [] };
+
+export type Choices = { categories: Category[]; accounts: Account[]; usage: Usage };
+
+/** The account the last expense was paid from, kept while the app is open: the next one most likely is too. */
+let lastAccount: number | null = null;
+export const lastAccountUsed = (): number | null => lastAccount;
+export function rememberAccount(id: number | null): void {
+  lastAccount = id;
+}
+
+/** What an expense can be filed under and paid from, the most used first. */
+export async function loadChoices(): Promise<Choices> {
+  const [categories, accounts, usage] = await Promise.all([
+    apiJson<Category[]>("/api/categories/"),
+    apiJson<Account[]>("/api/accounts/"),
+    // Only decides the order things are offered in: without it the lists are in name order.
+    apiJson<Usage>("/api/expenses/usage").catch(() => NO_USAGE),
+  ]);
+  const byUse = <T extends { id: number; name: string }>(items: T[], counts: { id: number; count: number }[]): T[] => {
+    const used = new Map(counts.map((entry) => [entry.id, entry.count]));
+    return [...items].sort((a, b) => (used.get(b.id) ?? 0) - (used.get(a.id) ?? 0) || a.name.localeCompare(b.name));
+  };
   return {
-    categories: categories
-      // Income sources are categories too on the server; an expense is never filed under one.
-      .filter((category) => category.is_active !== false && category.category_type !== "income")
-      .map((category) => ({ ...category, subcategories: (category.subcategories ?? []).filter((sub) => sub.is_active !== false) })),
-    accounts: accounts.filter((account) => account.is_active !== false),
+    categories: byUse(
+      categories
+        // Income sources are categories too on the server; an expense is never filed under one.
+        .filter((category) => category.is_active !== false && category.category_type !== "income")
+        .map((category) => ({ ...category, subcategories: (category.subcategories ?? []).filter((sub) => sub.is_active !== false) })),
+      usage.categories ?? [],
+    ),
+    accounts: byUse(
+      accounts.filter((account) => account.is_active !== false),
+      usage.accounts ?? [],
+    ),
+    usage: { ...NO_USAGE, ...usage },
   };
 }
 
-export type ExpenseInput = { date: string; amount: number; category_id: number; subcategory_id: number | null; account_id: number; status: boolean };
+/** `subcategory` is a name typed by hand, used when the expense has no `subcategory_id`. */
+export type ExpenseInput = { date: string; amount: number; category_id: number; subcategory_id: number | null; subcategory?: string | null; account_id: number; status: boolean };
 
 export const createExpense = (input: ExpenseInput) => apiJson<Expense>("/api/expenses/", { json: input });
 export const updateExpense = (id: number, patch: Partial<ExpenseInput>) => apiJson<Expense>(`/api/expenses/${id}`, { method: "PUT", json: patch });

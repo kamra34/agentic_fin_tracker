@@ -5,7 +5,7 @@ from app.models.category import Category, Subcategory
 from app.models.account import Account
 from app.models.schemas import ExpenseCreate, ExpenseUpdate
 from typing import List, Optional, Dict
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from calendar import monthrange
 
 
@@ -244,6 +244,29 @@ class ExpenseService:
             }
             for row in rows
         ]
+
+    def get_usage(self, user_id: int, days: int = 365) -> Dict:
+        """How often each category, subcategory and account was used for an expense lately,
+        and the names typed by hand. For offering the likely choices first when adding one."""
+        since = date.today() - timedelta(days=days)
+        mine = (Expense.user_id == user_id, Expense.date >= since)
+
+        def counts(column) -> List[Dict]:
+            rows = self.db.query(column, func.count(Expense.id)).filter(*mine, column.isnot(None)).group_by(column).all()
+            return [{'id': int(key), 'count': int(count)} for key, count in sorted(rows, key=lambda row: -row[1])]
+
+        name = func.trim(Expense.subcategory)
+        names = self.db.query(
+            name.label('name'), Expense.category_id, func.count(Expense.id).label('count'), func.max(Expense.date).label('last'),
+        ).filter(
+            *mine, Expense.subcategory_id.is_(None), Expense.category_id.isnot(None), Expense.subcategory.isnot(None), name != '',
+        ).group_by(name, Expense.category_id).order_by(func.max(Expense.date).desc()).limit(60).all()
+        return {
+            'categories': counts(Expense.category_id),
+            'subcategories': counts(Expense.subcategory_id),
+            'accounts': counts(Expense.account_id),
+            'names': [{'name': row.name, 'category_id': int(row.category_id), 'count': int(row.count)} for row in names],
+        }
 
     def get_categories_with_subcategories(self, user_id: int) -> List[Dict]:
         """Get all categories with their subcategories and expense counts"""

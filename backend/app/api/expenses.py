@@ -82,6 +82,17 @@ async def get_subcategories(
 # ========== EXPENSE TEMPLATE ENDPOINTS ==========
 # NOTE: These must come BEFORE /{expense_id} route to avoid path conflicts
 
+@router.get("/usage")
+async def get_usage(
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    """How often each category, subcategory and account was used in the past year, and
+    the names typed by hand: the likely choices when adding an expense."""
+    service = ExpenseService(db)
+    return service.get_usage(current_user.id)
+
+
 @router.get("/templates", response_model=List[ExpenseTemplateResponse])
 async def get_expense_templates(
     include_inactive: bool = Query(False),

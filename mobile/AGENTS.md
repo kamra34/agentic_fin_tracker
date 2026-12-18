@@ -68,7 +68,7 @@ Four tabs, the assistant, and one button:
 | Wealth | `src/app/(tabs)/wealth.tsx` | Net worth, value over time, each savings account (tap to record a new value, a deposit or a withdrawal) |
 | Settings | `src/app/(tabs)/settings.tsx` | Face ID lock, hide amounts, appearance, a row that opens the assistant's team, version, sign out |
 | Assistant team | `src/app/assistant-team.tsx` | Which Claude model each member of the team runs on and how hard it thinks, web research on or off, and a test of the connection. Everyone can read it; only an admin can change it, and a change applies to everyone. Opened from Settings and from the Assistant's opening screen |
-| + | `src/components/ExpenseSheet.tsx` | Add an expense from anywhere |
+| + | `src/components/ExpenseSheet.tsx` | Add an expense from anywhere: amount, a name, category, account, day |
 
 ### The assistant
 
@@ -98,6 +98,22 @@ question and draws the events that come back.
   screen until Save.
 - Sharing an answer uses the system share sheet (which has Copy). There is no
   clipboard module in the app.
+
+### Adding an expense
+
+An expense has no name column of its own. What it is called is its
+subcategory (set up on the website), or else a name typed by hand, which the
+server keeps in the expense's `subcategory` text. The sheet has one name
+field for both: typing offers matching names from every category (picking one
+sets the category too), and a name that matches nothing is saved as typed and
+offered again next time.
+
+`/api/expenses/usage` says how often each category, subcategory and account
+was used in the past year and lists the typed names. It only decides the
+order: the six most used categories come first with "Show all" for the rest,
+and a new expense starts on the account used last, or else most. If the
+request fails the lists are in name order. A choice that has been made folds
+down to one line with "Change".
 
 ### The month picker
 
@@ -157,7 +173,8 @@ change of their own, with a build the owner can test.
 
 The server must be deployed before the app: Home needs
 `/api/dashboard/overview`, sign-in needs `/api/auth/refresh`, the assistant
-needs `/api/chat/*` and the month picker `/api/expenses/monthly/totals`.
+needs `/api/chat/*`, the month picker `/api/expenses/monthly/totals` and the
+expense sheet `/api/expenses/usage`.
 
 1. Raise `APP_UPDATE` in `src/lib/version.ts` by one (Settings shows
    "version (build) · update N").
