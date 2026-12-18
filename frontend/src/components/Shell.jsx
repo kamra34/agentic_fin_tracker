@@ -17,9 +17,9 @@ export const useShell = () => useContext(ShellContext)
 const NAV = [
   { to: '/dashboard', label: 'Home', Icon: Home },
   { to: '/monthly', label: 'Month', Icon: CalendarDays },
+  { to: '/control', label: 'Control', Icon: SlidersHorizontal },
   { to: '/insights', label: 'Insights', Icon: LineChart },
   { to: '/savings', label: 'Wealth', Icon: PiggyBank },
-  { to: '/setup', label: 'Setup', Icon: SlidersHorizontal },
 ]
 
 export function Logo({ size = 30 }) {
@@ -155,18 +155,16 @@ export default function Shell() {
         <main className="main"><Outlet /></main>
 
         <nav className="tabbar" aria-label="Main">
-          <NavLink to="/dashboard" className="tab"><Home /><span>Home</span></NavLink>
-          <NavLink to="/monthly" className="tab"><CalendarDays /><span>Month</span></NavLink>
+          {NAV.map(({ to, label, Icon }) => (
+            <NavLink key={to} to={to} className="tab"><Icon /><span>{label}</span></NavLink>
+          ))}
           <button className="tab-add" onClick={() => openExpense()} aria-label="New expense"><Plus /></button>
-          <NavLink to="/insights" className="tab"><LineChart /><span>Insights</span></NavLink>
-          <NavLink to="/savings" className="tab"><PiggyBank /><span>Wealth</span></NavLink>
         </nav>
       </div>
 
       {more && (
         <Modal title={user?.full_name || 'Menu'} subtitle={user?.email} onClose={() => setMore(false)}>
           <div className="stack gap-1 more-menu">
-            <button className="menu-item" onClick={() => navigate('/setup')}><SlidersHorizontal />Setup</button>
             <button className="menu-item" onClick={() => navigate('/settings')}><Settings />Settings</button>
             {user?.is_superuser && <button className="menu-item" onClick={() => navigate('/admin')}><ShieldCheck />Admin</button>}
             <button className="menu-item" onClick={() => { setMore(false); setPalette(true) }}><Search />Search</button>

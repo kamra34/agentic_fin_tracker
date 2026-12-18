@@ -248,7 +248,7 @@ export default function ExpenseEditor({ expense, defaults, onClose, onSaved }) {
         </div>
 
         {accounts.length === 0 && ref && (
-          <div className="notice">Add a payment account under Setup before recording expenses.</div>
+          <div className="notice">Add a payment account under Control before recording expenses.</div>
         )}
       </div>
     </Modal>

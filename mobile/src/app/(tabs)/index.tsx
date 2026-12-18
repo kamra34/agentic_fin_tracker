@@ -3,10 +3,11 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { CategoryBars, LineChart, PairedColumns, Ring } from "@/components/charts";
 import { Icon, type IconName } from "@/components/Icon";
-import { Card, CardTitle, Divider, Empty, HideAmountsButton, Notice, NUM, Screen, Skeleton, Stat, useMoney } from "@/components/ui";
+import { Card, CardTitle, Divider, Empty, HideAmountsButton, Notice, NUM, RoundButton, Screen, Skeleton, Stat, useMoney } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { loadOverview, updateExpense, type ExpenseLine, type Insight, type Overview } from "@/lib/data";
 import { dayLabel, monthLabel, MONTHS, percent, signedPercent } from "@/lib/format";
+import { openControl, openSettings } from "@/lib/nav";
 import { useTheme, type Theme } from "@/lib/theme";
 import { useCategoryColors } from "@/lib/useCategoryColors";
 import { dataChanged, useLoad } from "@/lib/useLoad";
@@ -22,7 +23,12 @@ export default function HomeScreen() {
     <Screen
       eyebrow={data ? monthLabel(data.month.year, data.month.month) : " "}
       title={firstName ? `Hi, ${firstName}` : "Home"}
-      right={<HideAmountsButton />}
+      right={
+        <View style={styles.headerButtons}>
+          <HideAmountsButton />
+          <SettingsButton />
+        </View>
+      }
       refreshing={overview.refreshing}
       onRefresh={() => void overview.refresh()}
     >
@@ -55,7 +61,7 @@ function Loaded({ data }: { data: Overview }) {
   if (empty) {
     return (
       <Card>
-        <Empty icon="spark" title="Nothing here yet" text="Add your first expense with the + button. Income, recurring bills, categories and accounts are set up on the website." />
+        <Empty icon="spark" title="Nothing here yet" text="Add your first expense with the + button. Recurring bills, income, accounts and categories are on the Control tab." />
       </Card>
     );
   }
@@ -167,6 +173,22 @@ function Loaded({ data }: { data: Overview }) {
   );
 }
 
+/** A quiet line at the foot of a card that opens Setup on one of its parts. */
+function SettingsButton() {
+  const theme = useTheme();
+  return <RoundButton icon="gear" label="Settings" onPress={() => openSettings("home")} theme={theme} />;
+}
+
+function SetupLink({ label, tab }: { label: string; tab: "bills" | "income" }) {
+  const theme = useTheme();
+  return (
+    <Pressable onPress={() => openControl(tab)} accessibilityRole="button" accessibilityLabel={label} hitSlop={6} style={({ pressed }) => [styles.setupLink, { borderTopColor: theme.border, opacity: pressed ? 0.6 : 1 }]}>
+      <Text style={{ color: theme.accentText, fontSize: 15, fontWeight: "600", flex: 1 }}>{label}</Text>
+      <Icon name="right" size={16} color={theme.accentText} strokeWidth={2.2} />
+    </Pressable>
+  );
+}
+
 /**
  * The standing figures, at the top because they are the first thing to know:
  * not one month, but what the recurring income and bills add up to, and what
@@ -186,6 +208,7 @@ function Standing({ data }: { data: Overview }) {
           <Stat label="Recurring bills" value={money.round(r.expense_total)} detail={`${r.expense_count} a month`} />
           <Stat label="Net monthly" value={money.round(net)} tone={net < 0 ? "down" : undefined} detail="After bills" />
         </View>
+        <SetupLink label="Change recurring bills and income" tab="bills" />
       </Card>
       {w.account_count > 0 ? (
         <Card>
@@ -368,6 +391,8 @@ const styles = StyleSheet.create({
   hero: { fontSize: 44, lineHeight: 52, fontWeight: "700", letterSpacing: -1.4, marginTop: 2 },
   stats: { flexDirection: "row", gap: 12, marginTop: 16 },
   standing: { flexDirection: "row", gap: 12 },
+  headerButtons: { flexDirection: "row", alignItems: "center", gap: 8 },
+  setupLink: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 14, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingVertical: 8 },
   check: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: "center", justifyContent: "center" },
 });

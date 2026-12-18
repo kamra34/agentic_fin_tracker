@@ -4,12 +4,14 @@ import { CategoryBars } from "@/components/charts";
 import { ExpenseRow } from "@/components/ExpenseRow";
 import { ExpenseSheet, type ExpenseRequest } from "@/components/ExpenseSheet";
 import { Icon } from "@/components/Icon";
+import { IncomeSheet, type IncomeRequest } from "@/components/IncomeSheet";
 import { MoneyFlows, SplitBar } from "@/components/MoneyFlows";
 import { MonthPicker } from "@/components/MonthPicker";
 import { Button, Card, CardTitle, Divider, Empty, Notice, NUM, RoundButton, Screen, Skeleton, Stat, useMoney } from "@/components/ui";
 import { describeError } from "@/lib/api";
 import { fillMonth, loadAccounts, loadMonth, loadMonthTotals, subcategoryOf, type Account, type Expense, type MonthData } from "@/lib/data";
 import { buildFlows } from "@/lib/flows";
+import { openControl } from "@/lib/nav";
 import { dayLabel, isoDate, MONTHS, shiftMonth } from "@/lib/format";
 import { useTheme } from "@/lib/theme";
 import { useCategoryColors } from "@/lib/useCategoryColors";
@@ -67,6 +69,7 @@ function Loaded({ data, accounts, year, month, isNow }: { data: MonthData; accou
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [byCategory, setByCategory] = useState(false);
+  const [incomeRequest, setIncomeRequest] = useState<IncomeRequest | null>(null);
 
   const { expenses, incomes } = data;
   const flows = useMemo(() => buildFlows(expenses, incomes, accounts), [expenses, incomes, accounts]);
@@ -230,19 +233,25 @@ function Loaded({ data, accounts, year, month, isNow }: { data: MonthData; accou
                 return (
                   <View key={item.id}>
                     {index ? <Divider /> : null}
-                    <View style={styles.row}>
+                    <Pressable
+                      onPress={() => setIncomeRequest({ income: item })}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${item.source_name}, ${money.money(item.amount)}${lands ? `, on ${lands}` : ""}. Change`}
+                      style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}
+                    >
                       <View style={{ flex: 1, minWidth: 0 }}>
                         <Text numberOfLines={1} style={{ color: theme.text, fontSize: 16, lineHeight: 21, fontWeight: "500" }}>
                           {item.source_name}
                         </Text>
-                        {lands ? (
+                        {lands || item.is_one_time ? (
                           <Text numberOfLines={1} style={{ color: theme.text2, fontSize: 13, lineHeight: 17 }}>
-                            On {lands}
+                            {[item.is_one_time ? "One-off" : null, lands ? `On ${lands}` : null].filter(Boolean).join(" · ")}
                           </Text>
                         ) : null}
                       </View>
                       <Text style={[{ color: theme.text, fontSize: 16, fontWeight: "600" }, NUM]}>{money.money(item.amount)}</Text>
-                    </View>
+                      <Icon name="right" size={16} color={theme.text3} />
+                    </Pressable>
                   </View>
                 );
               })}
@@ -250,13 +259,19 @@ function Loaded({ data, accounts, year, month, isNow }: { data: MonthData; accou
           ) : null}
 
           <View style={{ gap: 8 }}>
+            <Button label="Add income" kind="quiet" icon="plus" onPress={() => setIncomeRequest({})} />
             <Button label="Add recurring bills and income" kind="quiet" icon="repeat" onPress={() => void fill()} busy={filling} />
             {note ? <Text style={{ color: theme.text2, fontSize: 14, textAlign: "center" }}>{note}</Text> : null}
+            <Pressable onPress={() => openControl("bills")} accessibilityRole="button" hitSlop={8} style={({ pressed }) => [styles.link, { opacity: pressed ? 0.6 : 1 }]}>
+              <Text style={{ color: theme.accentText, fontSize: 15, fontWeight: "600" }}>Change what recurs every month</Text>
+              <Icon name="right" size={16} color={theme.accentText} strokeWidth={2.2} />
+            </Pressable>
           </View>
         </>
       )}
 
       <ExpenseSheet request={request} onClose={() => setRequest(null)} />
+      <IncomeSheet request={incomeRequest} year={year} month={month} accounts={accounts} onClose={() => setIncomeRequest(null)} />
     </>
   );
 }
@@ -267,4 +282,5 @@ const styles = StyleSheet.create({
   shares: { flexDirection: "row", gap: 2, marginTop: 12 },
   day: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, marginBottom: 2 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingVertical: 8 },
+  link: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 8 },
 });

@@ -55,18 +55,20 @@ this app and takes precedence.
 (`../frontend`), talking to the same server (`../backend`). It is the part of
 FinTrack you use standing in a shop or on the sofa: see what is left this
 month, add an expense, tick bills as paid, update what the savings are worth.
-Setting things up (categories, accounts, recurring bills, income) stays on the
-website.
+What the months are built from (recurring bills, income, payment accounts,
+categories, savings accounts) is changed on the Control tab, the same as on
+the website's Control page.
 
-Four tabs, the assistant, and one button:
+Four tabs, the assistant, Settings behind a gear, and one button:
 
 | Screen | File | What it shows |
 | --- | --- | --- |
 | Home | `src/app/(tabs)/index.tsx` | The standing figures first (monthly income, recurring bills and net monthly from the recurring plan; investments, savings, return and net worth in total), then left this month, bills still to pay (tap the circle to mark paid), spending pace, money health, categories, six months, insights |
-| Month | `src/app/(tabs)/month.tsx` | Any month, and above all its money flows: what has to be put on each account and what each person has left (tap a row for the items behind it). Then categories (folded away until tapped), every expense by day (tap to change), income, "add recurring". Tap the title for the month picker (`src/components/MonthPicker.tsx`) |
+| Month | `src/app/(tabs)/month.tsx` | Any month, and above all its money flows: what has to be put on each account and what each person has left (tap a row for the items behind it). Then categories (folded away until tapped), every expense by day (tap to change), income (tap to change or remove, "Add income" for a one-off: `src/components/IncomeSheet.tsx`), "add recurring". Tap the title for the month picker (`src/components/MonthPicker.tsx`) |
 | Ask | `src/app/assistant.tsx` | The assistant: ask about your money, watch the team work, charts, saved chats. Opened from the middle of the tab bar; a screen of its own over the tabs, not a tab |
-| Wealth | `src/app/(tabs)/wealth.tsx` | Net worth, value over time, each savings account (tap to record a new value, a deposit or a withdrawal) |
-| Settings | `src/app/(tabs)/settings.tsx` | Face ID lock, hide amounts, appearance, a row that opens the assistant's team, version, sign out |
+| Wealth | `src/app/(tabs)/wealth.tsx` | Net worth, value over time, each savings account (tap to record a new value, a deposit or a withdrawal; from there also rename, change kind, delete), "New account" |
+| Control | `src/app/(tabs)/control.tsx` | What the months are built from, in five parts chosen from a row of pills: Bills (recurring), Income (recurring sources), Accounts (payment accounts, owner, "topped up from"), Categories (and the names inside each), Savings (savings and investment accounts). Each part: a summary, a "New …" button, a list; tap a row to change or remove |
+| Settings | `src/app/(tabs)/settings.tsx` | Face ID lock, hide amounts, appearance, a row that opens the assistant's team, version, sign out. Not in the tab bar: opened with the gear on Home and Control, closed with its X |
 | Assistant team | `src/app/assistant-team.tsx` | Which Claude model each member of the team runs on and how hard it thinks, web research on or off, and a test of the connection. Everyone can read it; only an admin can change it, and a change applies to everyone. Opened from Settings and from the Assistant's opening screen |
 | + | `src/components/ExpenseSheet.tsx` | Add an expense from anywhere: amount, a name, category, account, day |
 
@@ -99,10 +101,31 @@ question and draws the events that come back.
 - Sharing an answer uses the system share sheet (which has Copy). There is no
   clipboard module in the app.
 
+### Control
+
+The owner asked for this to be a place of its own, not rows inside Settings
+(it was a "Control Center" on the first website). It is a tab; Settings gave
+up its place in the bar for it.
+
+- `src/lib/setup.ts` has every call (the same endpoints as the website's
+  Control page: expense and income templates, accounts, categories and
+  subcategories, savings accounts, a month's income).
+- `src/components/Form.tsx` has the form pieces the pop-ups share (`TextField`,
+  `AmountField`, `Select`, `RemoveLink`). `Select` is a folded row that opens a
+  list of choices in a pop-up on top.
+- `src/components/SavingsAccountForm.tsx` is used by both Control and Wealth.
+- Other screens open Control on a part with `openControl("bills")`
+  (`src/lib/nav.ts`); `openSettings(from)` opens Settings and remembers where
+  to go back to.
+- Removing a bill, an income source, a category or a name only switches it
+  off on the server (expenses already recorded keep theirs). A payment
+  account that has expenses cannot be deleted: the server's reason is shown.
+  Deleting a savings account deletes its history with it.
+
 ### Adding an expense
 
 An expense has no name column of its own. What it is called is its
-subcategory (set up on the website), or else a name typed by hand, which the
+subcategory (set up on Control), or else a name typed by hand, which the
 server keeps in the expense's `subcategory` text. The sheet has one name
 field for both: typing offers matching names from every category (picking one
 sets the category too), and a name that matches nothing is saved as typed and
@@ -277,9 +300,12 @@ change was not tested for.
 - **`Alert.alert` does nothing in the browser build.** Ask with
   `confirmDestructive()` (`src/lib/confirm.ts`).
 - Prefer plain `flex: 1` rows to wrapping grids for text of unknown length.
+- **Settings is a tabs screen without a tab.** `TabBar` draws only the routes
+  in its `TABS` map, so `settings` stays reachable (and keeps the bar under
+  it) without a place in the bar.
 - **The tab bar's Ask is not a tab.** It pushes `/assistant` over the tabs.
   That screen checks the sign-in itself, since the tabs' layout is not around it.
-- **Say which choice is on twice**: `aria-checked` and `accessibilityState`.
+- **Say which choice is on twice**: `aria-checked` (`aria-selected` for a tab) and `accessibilityState`.
   The browser build reads only the first.
 - **A screen title can be a button** (`Screen`'s `onTitlePress`): the Month
   title opens the month picker. It is then announced as a button, not a heading.

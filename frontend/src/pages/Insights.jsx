@@ -240,10 +240,10 @@ export default function Insights() {
               <p className="card-sub">
                 {recurring.length
                   ? <><Amt>{fmt.round(recurringMonthly)}</Amt> a month is <Amt>{fmt.round(recurringMonthly * 12)}</Amt> a year. Small subscriptions add up.</>
-                  : 'Add recurring bills under Setup to see them here.'}
+                  : 'Add recurring bills under Control to see them here.'}
               </p>
             </div>
-            <Link to="/setup/recurring" className="btn btn-ghost btn-sm">Manage <ArrowRight /></Link>
+            <Link to="/control/recurring" className="btn btn-ghost btn-sm">Manage <ArrowRight /></Link>
           </div>
           {recurring.length > 0 && (
             <div className="recurring-grid">

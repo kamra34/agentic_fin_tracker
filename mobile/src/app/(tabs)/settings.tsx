@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { forgetChoices } from "@/components/ExpenseSheet";
 import { Icon, type IconName } from "@/components/Icon";
-import { Button, Card, Divider, Screen, Segmented } from "@/components/ui";
+import { Button, Card, Divider, RoundButton, Screen, Segmented } from "@/components/ui";
 import { resetAssistant } from "@/lib/assistantStore";
 import { useAuth } from "@/lib/auth";
 import { confirmDestructive } from "@/lib/confirm";
@@ -28,6 +28,8 @@ export default function SettingsScreen() {
   const [changing, setChanging] = useState(false);
   const [refused, setRefused] = useState(false);
   const user = auth.status === "signedIn" ? auth.user : null;
+  // Settings has no place in the tab bar: the close button goes back to the tab it was opened from.
+  const { from } = useLocalSearchParams<{ from?: string }>();
 
   const setFaceId = async (next: boolean) => {
     setChanging(true);
@@ -48,7 +50,7 @@ export default function SettingsScreen() {
   const on = lock.available && lock.enabled;
 
   return (
-    <Screen title="Settings">
+    <Screen title="Settings" right={<RoundButton icon="close" label="Close settings" onPress={() => router.navigate(from === "control" ? "/control" : "/")} theme={theme} />}>
       {user ? (
         <Card>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>

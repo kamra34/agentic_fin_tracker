@@ -1,23 +1,25 @@
 import { useState } from 'react'
-import { Navigate, NavLink, useParams } from 'react-router-dom'
-import { CreditCard, Merge, Pencil, Plus, Repeat, Tags, Trash2, Wallet, X } from 'lucide-react'
+import { Link, Navigate, NavLink, useParams } from 'react-router-dom'
+import { ArrowRight, CreditCard, Merge, Pencil, PiggyBank, Plus, Repeat, Tags, Trash2, Wallet, X } from 'lucide-react'
 import {
   createAccount, createCategory, createExpenseTemplate, createIncomeTemplate, createSubcategory, deleteAccount, deleteCategory,
-  deleteExpenseTemplate, deleteIncomeTemplate, deleteSubcategory, getAccountsWithStats, getCategoriesWithStats,
-  getExpenseTemplates, getIncomeTemplates, mergeCategories, updateAccount, updateCategory, updateExpenseTemplate,
+  deleteExpenseTemplate, deleteIncomeTemplate, deleteSavingsAccount, deleteSubcategory, getAccountsWithStats, getCategoriesWithStats,
+  getExpenseTemplates, getIncomeTemplates, getSavingsAccounts, mergeCategories, updateAccount, updateCategory, updateExpenseTemplate,
   updateIncomeTemplate, updateSubcategory,
 } from '../lib/api'
-import { categoryIcon, makeCategoryColors } from '../lib/categories'
+import { categoryIcon, makeCategoryColors, savingsType } from '../lib/categories'
 import { initials } from '../lib/format'
 import { invalidate, useQuery } from '../lib/useQuery'
 import { useApp } from '../context/AppContext'
+import SavingsAccountDialog from '../components/SavingsAccountDialog'
 import { Amt, CardSkeleton, Empty, ErrorNote, Field, Menu, Modal, PageHead } from '../components/ui'
 
 const TABS = [
-  { id: 'categories', label: 'Categories', Icon: Tags },
   { id: 'recurring', label: 'Recurring bills', Icon: Repeat },
   { id: 'income', label: 'Income', Icon: Wallet },
   { id: 'accounts', label: 'Accounts', Icon: CreditCard },
+  { id: 'categories', label: 'Categories', Icon: Tags },
+  { id: 'savings', label: 'Savings and investments', Icon: PiggyBank },
 ]
 const changed = () => invalidate('setup', 'reference', 'templates', 'overview', 'month:', 'insights')
 const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
@@ -542,18 +544,78 @@ function Accounts() {
   )
 }
 
-const PANELS = { categories: Categories, recurring: Recurring, income: Income, accounts: Accounts }
+/* ------------------------------------------------------------------ savings and investments */
 
-export default function Setup() {
+function Savings() {
+  const { fmt, toast, toastError, confirm } = useApp()
+  const { data, error, loading, reload } = useQuery('wealth:accounts', getSavingsAccounts)
+  const [dialog, setDialog] = useState(null)
+  if (loading) return <CardSkeleton height={220} />
+  if (error || !data) return <ErrorNote error={error} onRetry={reload} />
+
+  const items = [...data].sort((a, b) => b.current_value - a.current_value)
+  const total = items.reduce((t, a) => t + a.current_value, 0)
+  const remove = async (a) => {
+    const ok = await confirm({ title: `Delete ${a.name}?`, message: `The account and its ${count(a.transaction_count, 'entry', 'entries')} are removed from your net worth and its history. This cannot be undone.`, confirmLabel: 'Delete account', danger: true })
+    if (!ok) return
+    try { await deleteSavingsAccount(a.id); invalidate('wealth', 'overview'); toast(`${a.name} deleted`) } catch (err) { toastError(err, 'Could not delete the account') }
+  }
+
+  return (
+    <>
+      <div className="row between wrap gap-3" style={{ marginBottom: 16 }}>
+        <p className="t-sm t-muted" style={{ maxWidth: 560 }}>
+          {items.length
+            ? <><Amt className="t-strong">{fmt.round(total)}</Amt> in {count(items.length, 'account')}. Deposits, withdrawals and new values are recorded on <Link to="/savings" className="t-accent">Wealth</Link>.</>
+            : 'Your savings, funds and pension. Their value and return then show up on Home and Wealth.'}
+        </p>
+        <button className="btn btn-primary" onClick={() => setDialog({})}><Plus /> New savings account</button>
+      </div>
+      {items.length === 0 ? (
+        <div className="card"><Empty icon={<PiggyBank />} title="No savings accounts yet" action={<button className="btn btn-primary" onClick={() => setDialog({})}><Plus /> New savings account</button>}>Add an account for each place you keep savings or investments.</Empty></div>
+      ) : (
+        <div className="card list">
+          {items.map((a) => {
+            const type = savingsType(a.account_type)
+            return (
+              <div key={a.id} className="list-row clickable" onClick={() => setDialog(a)}>
+                <div className="icon-tile"><type.Icon /></div>
+                <div className="grow" style={{ minWidth: 0 }}>
+                  <div className="primary t-clip">{a.name}</div>
+                  <div className="secondary t-clip">{type.label} · {a.is_investment ? 'in your investments' : 'in your savings'}</div>
+                </div>
+                <Amt className="t-strong t-num">{fmt.round(a.current_value)}</Amt>
+                <Menu label={`Actions for ${a.name}`} items={[
+                  { label: 'Edit', icon: <Pencil />, onClick: () => setDialog(a) },
+                  { label: 'Delete', icon: <Trash2 />, danger: true, onClick: () => remove(a) },
+                ]} />
+              </div>
+            )
+          })}
+        </div>
+      )}
+      {items.length > 0 && <Link to="/savings" className="btn btn-ghost btn-sm" style={{ marginTop: 12 }}>Record values on Wealth <ArrowRight /></Link>}
+      {dialog && <SavingsAccountDialog account={dialog.id ? dialog : null} onClose={() => setDialog(null)} />}
+    </>
+  )
+}
+
+const PANELS = { recurring: Recurring, income: Income, accounts: Accounts, categories: Categories, savings: Savings }
+
+/**
+ * Control: everything the months are built from, each with its own part.
+ * Recurring bills, income, payment accounts, categories, and savings and investment accounts.
+ */
+export default function Control() {
   const { tab } = useParams()
   const Panel = PANELS[tab]
-  if (!Panel) return <Navigate to="/setup/categories" replace />
+  if (!Panel) return <Navigate to="/control/recurring" replace />
   return (
     <div className="page">
-      <PageHead title="Setup" sub="The building blocks every month is made from" />
-      <nav className="tabs" aria-label="Setup sections">
+      <PageHead title="Control" sub="Your recurring bills, income, accounts, categories and savings" />
+      <nav className="tabs" aria-label="Control sections">
         {TABS.map((t) => (
-          <NavLink key={t.id} to={`/setup/${t.id}`} className={({ isActive }) => `tab-link ${isActive ? 'active' : ''}`} replace>
+          <NavLink key={t.id} to={`/control/${t.id}`} className={({ isActive }) => `tab-link ${isActive ? 'active' : ''}`} replace>
             <t.Icon /> {t.label}
           </NavLink>
         ))}

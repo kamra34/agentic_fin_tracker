@@ -10,8 +10,9 @@ const TABS: Record<string, { title: string; icon: IconName }> = {
   index: { title: "Home", icon: "home" },
   month: { title: "Month", icon: "month" },
   wealth: { title: "Wealth", icon: "wealth" },
-  settings: { title: "Settings", icon: "settings" },
+  control: { title: "Control", icon: "settings" },
 };
+// Settings is a screen of the tabs too, without a place in the bar: the gear on Home and Control opens it.
 
 /** Ask sits in the middle of the capsule: before this tab. */
 const ASK_BEFORE = "wealth";
@@ -52,6 +53,7 @@ export function TabBar({ state, navigateToTab }: Props) {
               ) : null}
               <Pressable
                 accessibilityRole="tab"
+                aria-selected={focused}
                 accessibilityState={{ selected: focused }}
                 accessibilityLabel={tab.title}
                 onPress={() => {

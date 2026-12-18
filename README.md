@@ -33,7 +33,7 @@ agentic_fin_tracker/
 │   │   ├── components/       # Shell, charts, dialogs, command palette, assistant
 │   │   ├── context/          # App-wide state: user, theme, privacy, toasts
 │   │   ├── lib/              # API client, data cache, formatting, quick-add parser
-│   │   ├── pages/            # Home, Month, Insights, Wealth, Setup, Settings, Admin, auth
+│   │   ├── pages/            # Home, Month, Control, Insights, Wealth, Settings, Admin, auth
 │   │   ├── styles/           # Design tokens (dark + light) and shared styles
 │   │   ├── App.jsx           # Routes
 │   │   └── main.jsx
@@ -121,6 +121,7 @@ agentic_fin_tracker/
 - Month view: money flow, one-tap "paid", recurring bills and income, per-account and per-person totals, CSV export
 - Insights: trends, year-on-year per category, spending calendar, yearly cost of recurring bills
 - Wealth: net worth history, allocation, one-step value check-in
+- Control: recurring bills, income, payment accounts, categories, and savings and investment accounts, each in its own part of one page (in the sidebar, and in the bottom bar on a phone)
 - Dark and light themes, privacy mode (blurs amounts), command palette (Ctrl/Cmd+K), one-line expense entry
 - Phone layout with bottom navigation; installable as a web app
 - Assistant: a full-page chat that answers from your own data and shows each step while it works (see below)
@@ -128,10 +129,11 @@ agentic_fin_tracker/
 
 ### iPhone app (`mobile/`)
 - Expo (React Native) app that uses the same server and account as the website
-- Home, Month, Wealth and Settings tabs, and a + button that adds an expense from anywhere, with a name you can type or pick and the most used categories and accounts first
+- Home, Month, Wealth and Control tabs, and a + button that adds an expense from anywhere, with a name you can type or pick and the most used categories and accounts first
+- Control is where recurring bills, income, payment accounts, categories and savings accounts are added, changed and removed (the website has the same page under Control); Settings is behind the gear on Home and Control
 - The Month screen leads with the money flows: what to put on each account and what each person has left, with the items behind each one a tap away
 - Ask, in the middle of the tab bar: the assistant, with the same live view of the team at work, charts and saved chats as on the website
-- The assistant's models can be changed from the phone too (Settings, then "Models and web research"; admins only)
+- The assistant's models can be changed from the phone too (the gear, then "Models and web research"; admins only)
 - A month picker on the Month screen: years as small charts, months as tiles that show what each month cost
 - The password is typed once; after that the app opens with Face ID, which can be switched off in the app's Settings
 - Amounts can be hidden, and are covered in the app switcher while the lock is on

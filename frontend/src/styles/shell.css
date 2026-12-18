@@ -155,7 +155,7 @@
     bottom: 0;
     z-index: 30;
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(5, minmax(0, 1fr)) 60px;
     align-items: center;
     height: calc(var(--tabbar-h) + var(--safe-bottom));
     padding: 0 6px var(--safe-bottom);

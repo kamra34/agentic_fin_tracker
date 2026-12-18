@@ -12,7 +12,7 @@ const Month = lazy(() => import('./pages/Month'))
 const Insights = lazy(() => import('./pages/Insights'))
 const Wealth = lazy(() => import('./pages/Wealth'))
 const Assistant = lazy(() => import('./pages/Assistant'))
-const Setup = lazy(() => import('./pages/Setup'))
+const Control = lazy(() => import('./pages/Control'))
 const Settings = lazy(() => import('./pages/Settings'))
 const Admin = lazy(() => import('./pages/Admin'))
 
@@ -30,11 +30,14 @@ function PublicOnly({ children }) {
   return <AppProvider signedIn={false}>{children}</AppProvider>
 }
 
-// Old /management/<section> links keep working.
+// Old /setup/<section> and /management/<section> links keep working.
+const SECTIONS = ['recurring', 'income', 'accounts', 'categories', 'savings']
+const controlPath = (section) => `/control/${SECTIONS.includes(section) ? section : 'recurring'}`
+function LegacySetup() {
+  return <Navigate to={controlPath(useParams().tab)} replace />
+}
 function LegacyManagement() {
-  const section = useParams()['*']?.split('/')[0]
-  const known = ['categories', 'income', 'recurring', 'accounts']
-  return <Navigate to={`/setup/${known.includes(section) ? section : 'categories'}`} replace />
+  return <Navigate to={controlPath(useParams()['*']?.split('/')[0])} replace />
 }
 
 export default function App() {
@@ -53,13 +56,15 @@ export default function App() {
             <Route path="/savings" element={<Wealth />} />
             <Route path="/assistant" element={<Assistant />} />
             <Route path="/assistant/:id" element={<Assistant />} />
-            <Route path="/setup" element={<Navigate to="/setup/categories" replace />} />
-            <Route path="/setup/:tab" element={<Setup />} />
+            <Route path="/control" element={<Navigate to="/control/recurring" replace />} />
+            <Route path="/control/:tab" element={<Control />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/admin" element={<Admin />} />
 
             <Route path="/expense-analysis" element={<Navigate to="/insights" replace />} />
-            <Route path="/control-center" element={<Navigate to="/setup/categories" replace />} />
+            <Route path="/control-center" element={<Navigate to="/control/recurring" replace />} />
+            <Route path="/setup" element={<Navigate to="/control/recurring" replace />} />
+            <Route path="/setup/:tab" element={<LegacySetup />} />
             <Route path="/management/*" element={<LegacyManagement />} />
             <Route path="/profile" element={<Navigate to="/settings" replace />} />
           </Route>

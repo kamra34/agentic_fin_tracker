@@ -27,9 +27,9 @@ function fill(text, item, fmt) {
 function GetStarted() {
   const { data: ref } = useReferenceData()
   const steps = [
-    { done: (ref?.accounts?.length || 0) > 0, label: 'Add a payment account', hint: 'The card or bank account your expenses are paid from.', to: '/setup/accounts' },
-    { done: (ref?.categories?.length || 0) > 0, label: 'Create your categories', hint: 'Housing, food, transport, whatever fits how you think about money.', to: '/setup/categories' },
-    { done: false, label: 'Add income sources and recurring bills', hint: 'They are copied into each month with one click.', to: '/setup/income' },
+    { done: (ref?.accounts?.length || 0) > 0, label: 'Add a payment account', hint: 'The card or bank account your expenses are paid from.', to: '/control/accounts' },
+    { done: (ref?.categories?.length || 0) > 0, label: 'Create your categories', hint: 'Housing, food, transport, whatever fits how you think about money.', to: '/control/categories' },
+    { done: false, label: 'Add income sources and recurring bills', hint: 'They are copied into each month with one click.', to: '/control/income' },
     { done: false, label: 'Open this month and record your first expense', hint: 'Or press N anywhere.', to: '/monthly' },
   ]
   return (
@@ -145,19 +145,19 @@ export default function Home() {
         <div className="grid grid-12">
           {/* ---- standing figures: not one month, but what the recurring plan and the accounts add up to ---- */}
           <h2 className="t-eyebrow span-12 kpi-heading">Every month · from your recurring income and bills</h2>
-          <Link to="/setup/income" className="card card-pad card-link span-3 md-6 sm-6">
+          <Link to="/control/income" className="card card-pad card-link span-3 md-6 sm-6">
             <div className="stat-label"><Banknote size={14} />Monthly income</div>
             <Amt as="div" className="stat-value">{fmt.round(r.income_total)}</Amt>
             <div className="stat-foot">{r.income_count} active {r.income_count === 1 ? 'source' : 'sources'}</div>
           </Link>
-          <Link to="/setup/recurring" className="card card-pad card-link span-3 md-6 sm-6">
+          <Link to="/control/recurring" className="card card-pad card-link span-3 md-6 sm-6">
             <div className="stat-label"><CalendarClock size={14} />Recurring expenses</div>
             <Amt as="div" className="stat-value">{fmt.round(r.expense_total)}</Amt>
             <div className="stat-foot">
               {r.expense_count} monthly {r.expense_count === 1 ? 'bill' : 'bills'}{h.fixed_cost_ratio === null ? '' : ` · ${pct(h.fixed_cost_ratio)} of income`}
             </div>
           </Link>
-          <Link to="/setup/recurring" className="card card-pad card-link span-3 md-6 sm-6">
+          <Link to="/control/recurring" className="card card-pad card-link span-3 md-6 sm-6">
             <div className="stat-label"><Scale size={14} />Net monthly</div>
             <Amt as="div" className={`stat-value ${netMonthly < 0 ? 't-down' : ''}`}>{fmt.round(netMonthly)}</Amt>
             <div className="stat-foot">{netMonthly < 0 ? 'Recurring bills exceed recurring income' : 'Left after recurring expenses'}</div>

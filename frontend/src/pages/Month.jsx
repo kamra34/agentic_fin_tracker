@@ -324,7 +324,7 @@ export default function Month() {
               </div>
             )}
           >
-            Copy in your recurring income and bills with one click, or add things one at a time. Recurring items are managed under <Link to="/setup/recurring" className="t-accent">Setup</Link>.
+            Copy in your recurring income and bills with one click, or add things one at a time. Recurring items are managed under <Link to="/control/recurring" className="t-accent">Control</Link>.
           </Empty>
         </div>
       ) : (

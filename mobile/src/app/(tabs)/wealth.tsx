@@ -4,18 +4,15 @@ import * as Haptics from "expo-haptics";
 import { LineChart } from "@/components/charts";
 import { Icon } from "@/components/Icon";
 import { Popup, PopupActions, PopupTitle } from "@/components/Sheet";
-import { Card, CardTitle, Divider, Empty, HideAmountsButton, Notice, NUM, Screen, Segmented, Skeleton, Stat, useMoney } from "@/components/ui";
+import { Button, Card, CardTitle, Divider, Empty, HideAmountsButton, Notice, NUM, Screen, Segmented, Skeleton, Stat, useMoney } from "@/components/ui";
 import { describeError } from "@/lib/api";
 import { addSavingsTransaction, loadSavings, loadWealthHistory, type SavingsAccount, type SavingsTransaction, type WealthPoint } from "@/lib/data";
 import { dayLabel, monthLabel, monthShort, parseAmount, signedPercent } from "@/lib/format";
 import { useTheme } from "@/lib/theme";
+import { SavingsAccountForm, savingsTypeName } from "@/components/SavingsAccountForm";
 import { dataChanged, useLoad } from "@/lib/useLoad";
 
-const TYPE_NAMES: Record<string, string> = { investment: "Investment", crypto: "Crypto", bank_savings: "Savings account", pension: "Pension", real_estate: "Property", other: "Other" };
-
-function typeName(type: string): string {
-  return TYPE_NAMES[type] ?? type.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
-}
+const typeName = savingsTypeName;
 
 const loadWealth = async () => {
   const [accounts, history] = await Promise.all([loadSavings(), loadWealthHistory(24)]);
@@ -44,13 +41,22 @@ function Loaded({ accounts, history }: { accounts: SavingsAccount[]; history: We
   const theme = useTheme();
   const money = useMoney();
   const [openId, setOpenId] = useState<number | null>(null);
+  /** The account whose name and kind are being changed, or "new" for one being added. */
+  const [editing, setEditing] = useState<SavingsAccount | "new" | null>(null);
   const open = accounts.find((a) => a.id === openId) ?? null;
 
   if (!accounts.length) {
     return (
-      <Card>
-        <Empty icon="wealth" title="No savings accounts yet" text="Add your savings, funds and pension on the website. Their value and return then show up here." />
-      </Card>
+      <>
+        <Card>
+          <Empty icon="wealth" title="No savings accounts yet" text="Add your savings, funds and pension. Their value and return then show up here.">
+            <View style={{ alignSelf: "stretch", marginTop: 8 }}>
+              <Button label="New account" icon="plus" onPress={() => setEditing("new")} />
+            </View>
+          </Empty>
+        </Card>
+        {editing ? <SavingsAccountForm account={null} onClose={() => setEditing(null)} /> : null}
+      </>
     );
   }
 
@@ -124,7 +130,17 @@ function Loaded({ accounts, history }: { accounts: SavingsAccount[]; history: We
         ))}
       </Card>
 
-      <AccountSheet account={open} onClose={() => setOpenId(null)} />
+      <Button label="New account" kind="quiet" icon="plus" onPress={() => setEditing("new")} />
+
+      <AccountSheet
+        account={editing ? null : open}
+        onClose={() => setOpenId(null)}
+        onEdit={(account) => {
+          setOpenId(null);
+          setEditing(account);
+        }}
+      />
+      {editing ? <SavingsAccountForm key={editing === "new" ? "new" : editing.id} account={editing === "new" ? null : editing} onClose={() => setEditing(null)} /> : null}
     </>
   );
 }
@@ -143,11 +159,11 @@ const KIND_HELP: Record<SavingsTransaction["transaction_type"], string> = {
 
 const KIND_WORD: Record<SavingsTransaction["transaction_type"], string> = { value_update: "Value", deposit: "Put in", withdrawal: "Took out" };
 
-function AccountSheet({ account, onClose }: { account: SavingsAccount | null; onClose: () => void }) {
-  return account ? <AccountForm key={account.id} account={account} onClose={onClose} /> : null;
+function AccountSheet({ account, onClose, onEdit }: { account: SavingsAccount | null; onClose: () => void; onEdit: (account: SavingsAccount) => void }) {
+  return account ? <AccountForm key={account.id} account={account} onClose={onClose} onEdit={() => onEdit(account)} /> : null;
 }
 
-function AccountForm({ account, onClose }: { account: SavingsAccount; onClose: () => void }) {
+function AccountForm({ account, onClose, onEdit }: { account: SavingsAccount; onClose: () => void; onEdit: () => void }) {
   const theme = useTheme();
   const money = useMoney();
   const [kind, setKind] = useState<SavingsTransaction["transaction_type"]>("value_update");
@@ -221,6 +237,11 @@ function AccountForm({ account, onClose }: { account: SavingsAccount; onClose: (
           <Notice text={error} />
         </View>
       ) : null}
+
+      <Pressable onPress={onEdit} accessibilityRole="button" accessibilityLabel="Change name or kind, or delete this account" hitSlop={8} style={({ pressed }) => [styles.edit, { opacity: pressed ? 0.6 : 1 }]}>
+        <Icon name="pen" size={16} color={theme.accentText} />
+        <Text style={{ color: theme.accentText, fontSize: 15, fontWeight: "600" }}>Change name or kind, or delete</Text>
+      </Pressable>
     </Popup>
   );
 }
@@ -229,6 +250,7 @@ const styles = StyleSheet.create({
   hero: { fontSize: 44, lineHeight: 52, fontWeight: "700", letterSpacing: -1.4, marginTop: 2 },
   stats: { flexDirection: "row", gap: 12, marginTop: 14 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingVertical: 8 },
+  edit: { flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "center", marginTop: 18, paddingVertical: 6 },
   amountBox: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 18, borderWidth: 1, paddingHorizontal: 16, height: 64 },
   amount: { flex: 1, fontSize: 30, fontWeight: "700", letterSpacing: -0.6, fontVariant: ["tabular-nums"], paddingVertical: 0, minWidth: 0 },
 });

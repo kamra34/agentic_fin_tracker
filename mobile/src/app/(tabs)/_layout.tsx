@@ -5,7 +5,7 @@ import { TabBar } from "@/components/TabBar";
 import { useAuth } from "@/lib/auth";
 import { useTheme } from "@/lib/theme";
 
-/** The four main screens, with FinTrack's floating bar instead of the system's tab bar. */
+/** The main screens, with FinTrack's floating bar instead of the system's tab bar. */
 export default function TabsLayout() {
   const auth = useAuth();
   const theme = useTheme();
@@ -20,6 +20,8 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: "Home" }} />
       <Tabs.Screen name="month" options={{ title: "Month" }} />
       <Tabs.Screen name="wealth" options={{ title: "Wealth" }} />
+      <Tabs.Screen name="control" options={{ title: "Control" }} />
+      {/* Not in the bar: opened with the gear on Home and Control. */}
       <Tabs.Screen name="settings" options={{ title: "Settings" }} />
     </Tabs>
   );
