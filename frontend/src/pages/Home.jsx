@@ -1,16 +1,16 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
-  ArrowRight, Banknote, BarChart3, CalendarClock, Check, CheckCircle2, CircleAlert, Info, Landmark, Lightbulb, PiggyBank, Plus, Scale,
-  Sparkles, TrendingUp, TriangleAlert, Wallet,
+  ArrowRight, Check, CheckCircle2, CircleAlert, Info, Lightbulb, Plus, Sparkles, TriangleAlert,
 } from 'lucide-react'
 import { getOverview, updateExpense } from '../lib/api'
 import { categoryIcon, makeCategoryColors } from '../lib/categories'
 import { dayLabel, greeting, monthLabel, MONTHS, pct } from '../lib/format'
 import { invalidate, useQuery } from '../lib/useQuery'
 import { useApp } from '../context/AppContext'
-import { ColumnChart, Donut, LineChart, Ring, Sparkline } from '../components/charts'
+import { ColumnChart, Donut, LineChart, Ring } from '../components/charts'
 import { useReferenceData } from '../components/ExpenseEditor'
+import { Investments, MonthlyPlan, NetWorth } from '../components/HomeFigures'
 import HomePortfolios from '../components/HomePortfolios'
 import { useShell } from '../components/Shell'
 import { Amt, CardSkeleton, Delta, Empty, ErrorNote, useMedia } from '../components/ui'
@@ -69,9 +69,10 @@ export default function Home() {
     return (
       <div className="page">
         <div className="grid grid-12">
-          <div className="span-8"><CardSkeleton height={380} /></div>
-          <div className="span-4"><CardSkeleton height={380} /></div>
-          <div className="span-12"><CardSkeleton height={120} /></div>
+          <div className="span-12"><CardSkeleton height={190} /></div>
+          <div className="span-5"><CardSkeleton height={300} /></div>
+          <div className="span-7"><CardSkeleton height={300} /></div>
+          <div className="span-12"><CardSkeleton height={160} /></div>
         </div>
       </div>
     )
@@ -144,57 +145,11 @@ export default function Home() {
 
       {!hasAnything ? <GetStarted /> : (
         <div className="grid grid-12">
-          {/* ---- standing figures: not one month, but what the recurring plan and the accounts add up to ---- */}
-          <h2 className="t-eyebrow span-12 kpi-heading">Every month · from your recurring income and bills</h2>
-          <Link to="/control/income" className="card card-pad card-link span-3 md-6 sm-6">
-            <div className="stat-label"><Banknote size={14} />Monthly income</div>
-            <Amt as="div" className="stat-value">{fmt.round(r.income_total)}</Amt>
-            <div className="stat-foot">{r.income_count} active {r.income_count === 1 ? 'source' : 'sources'}</div>
-          </Link>
-          <Link to="/control/recurring" className="card card-pad card-link span-3 md-6 sm-6">
-            <div className="stat-label"><CalendarClock size={14} />Recurring expenses</div>
-            <Amt as="div" className="stat-value">{fmt.round(r.expense_total)}</Amt>
-            <div className="stat-foot">
-              {r.expense_count} monthly {r.expense_count === 1 ? 'bill' : 'bills'}{h.fixed_cost_ratio === null ? '' : ` · ${pct(h.fixed_cost_ratio)} of income`}
-            </div>
-          </Link>
-          <Link to="/control/recurring" className="card card-pad card-link span-3 md-6 sm-6">
-            <div className="stat-label"><Scale size={14} />Net monthly</div>
-            <Amt as="div" className={`stat-value ${netMonthly < 0 ? 't-down' : ''}`}>{fmt.round(netMonthly)}</Amt>
-            <div className="stat-foot">{netMonthly < 0 ? 'Recurring bills exceed recurring income' : 'Left after recurring expenses'}</div>
-          </Link>
-          <Link to="/insights" className="card card-pad card-link span-3 md-6 sm-6">
-            <div className="stat-label"><PiggyBank size={14} />Savings rate</div>
-            <div className="stat-value">{h.savings_rate === null ? '–' : pct(h.savings_rate)}</div>
-            <div className="stat-foot">Average of the last 3 full months</div>
-          </Link>
-
-          <h2 className="t-eyebrow span-12 kpi-heading">Savings and investments · in total</h2>
-          <Link to="/savings" className="card card-pad card-link span-3 md-6 sm-6">
-            <div className="stat-label"><BarChart3 size={14} />Investments</div>
-            <Amt as="div" className="stat-value">{fmt.round(w.investment_value)}</Amt>
-            <div className="stat-foot">{w.total_invested > 0 ? <><Amt>{fmt.round(w.total_invested)}</Amt> put in</> : 'No investments yet'}</div>
-          </Link>
-          <Link to="/savings" className="card card-pad card-link span-3 md-6 sm-6">
-            <div className="stat-label"><Landmark size={14} />Savings</div>
-            <Amt as="div" className="stat-value">{fmt.round(w.total_buffer)}</Amt>
-            <div className="stat-foot">{h.buffer_months === null ? 'Cash in savings accounts' : `Covers ${h.buffer_months} months of spending`}</div>
-          </Link>
-          <Link to="/savings" className="card card-pad card-link span-3 md-6 sm-6">
-            <div className="stat-label"><TrendingUp size={14} />Investment return</div>
-            <Amt as="div" className="stat-value">{fmt.signed(w.total_profit_loss)}</Amt>
-            <div className="stat-foot">
-              {w.total_invested > 0 ? <Delta value={w.profit_loss_percentage} digits={1} label="on what you put in" /> : 'No investments yet'}
-            </div>
-          </Link>
-          <Link to="/savings" className="card card-pad card-link span-3 md-6 sm-6">
-            <div className="stat-label"><Wallet size={14} />Net worth</div>
-            <div className="row between gap-2">
-              <Amt as="div" className="stat-value">{fmt.round(w.total_value)}</Amt>
-              <span className="hide-sm"><Sparkline values={hist.slice(-12).map((p) => p.value)} /></span>
-            </div>
-            <div className="stat-foot">{wealthChange !== null ? <Delta value={wealthChange} digits={1} label="vs last month" /> : 'Savings and investments'}</div>
-          </Link>
+          {/* ---- standing figures: not one month, but what the recurring plan and the accounts add up to.
+               Three rows, three forms: the monthly sum, net worth and what it is made of, single portfolios. ---- */}
+          <MonthlyPlan recurring={r} health={h} />
+          <NetWorth summary={w} health={h} change={wealthChange} history={hist} />
+          <Investments summary={w} history={hist} />
 
           <HomePortfolios portfolios={data.wealth.portfolios} />
 

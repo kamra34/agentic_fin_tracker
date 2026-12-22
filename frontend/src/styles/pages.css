@@ -10,6 +10,111 @@
   border: 1px solid var(--border);
 }
 .hero-stat-value { font-size: 19px; font-weight: 620; letter-spacing: -0.02em; margin-top: 4px; font-variant-numeric: tabular-nums; }
+/* Home, row 1: the monthly sum. Income minus recurring expenses is what is left. */
+.plan { display: grid; grid-template-columns: minmax(0, 1fr) auto; overflow: hidden; }
+.plan-main { padding: 20px 24px 22px; min-width: 0; }
+.plan-sum {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1.15fr);
+  align-items: start; gap: 8px 20px; margin: 14px 0 20px;
+}
+.plan-term { display: block; padding: 10px 12px; margin: 0 -12px; border-radius: var(--r-md); color: inherit; text-decoration: none; min-width: 0; transition: background var(--fast) var(--ease); }
+.plan-term:hover { background: var(--surface-2); }
+.plan-term .stat-label { gap: 8px; }
+.plan-value { display: block; font-size: 28px; font-weight: 630; letter-spacing: -0.03em; line-height: 1.15; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.plan-result .plan-value { font-size: 36px; margin-top: 4px; }
+.plan-result .stat-foot { margin-top: 2px; }
+.plan-op {
+  width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  background: var(--surface-2); border: 1px solid var(--border); color: var(--text-2); font-size: 17px; font-weight: 560; line-height: 1;
+  align-self: center;
+}
+/* A small round icon in the colour of the thing it stands for. */
+.plan-icon {
+  width: 26px; height: 26px; border-radius: 8px; display: inline-grid; place-items: center; flex: none;
+  color: var(--tone); background: color-mix(in srgb, var(--tone) 16%, transparent);
+}
+.plan-icon svg { width: 15px; height: 15px; }
+.plan-legend { display: flex; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; margin-top: 10px; font-size: 12.5px; color: var(--text-2); }
+.plan-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.plan-side {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center;
+  padding: 20px 30px; min-width: 210px; color: inherit; text-decoration: none;
+  border-left: 1px solid var(--border); background: var(--surface-2);
+  transition: background var(--fast) var(--ease);
+}
+.plan-side:hover { background: var(--surface-3); }
+.plan-rate { font-size: 24px; font-weight: 640; letter-spacing: -0.03em; }
+
+/* One bar split into the parts of a whole. */
+.split-track { display: flex; gap: 2px; border-radius: 99px; overflow: hidden; animation: split-in 900ms var(--ease) both; }
+.split-track.empty { background: var(--surface-3); animation: none; }
+.split-part { flex-basis: 0; min-width: 5px; transition: opacity var(--fast) var(--ease); }
+@keyframes split-in { from { clip-path: inset(0 100% 0 0 round 99px); } to { clip-path: inset(0 0 0 0 round 99px); } }
+
+/* Home, row 2: net worth and what it is made of, beside all investments over a year. */
+.worth { display: flex; flex-direction: column; }
+.worth-figure { font-size: clamp(34px, 4vw, 46px); font-weight: 640; letter-spacing: -0.04em; line-height: 1.05; margin-top: 10px; font-variant-numeric: tabular-nums; }
+.worth-link { margin: -8px -8px -8px 0; }
+.worth-trend { margin-top: auto; padding-top: 14px; }
+.worth-split { padding-top: 14px; }
+.worth-trend + .worth-split { padding-top: 10px; }
+.worth > .stat-foot + .worth-split { margin-top: auto; padding-top: 22px; }
+.worth-rows { margin-top: 10px; }
+.worth-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px; margin: 0 -10px; border-radius: var(--r-sm); font-size: 13.5px; color: inherit; text-decoration: none; }
+.worth-row:hover { background: var(--surface-2); }
+.invest { display: flex; flex-direction: column; }
+.invest-head { padding: 20px 20px 0; }
+.invest-figs { display: grid; grid-template-columns: repeat(3, minmax(0, auto)); justify-content: start; gap: 10px 36px; margin-top: 12px; }
+.invest-figs a { display: block; color: inherit; text-decoration: none; }
+.invest-figs .stat-value { display: inline-block; font-size: 22px; }
+.invest-chart { padding: 14px 16px 14px 12px; margin-top: auto; }
+
+/* Home, row 3: single portfolios, each with its own trend. */
+.pf-grid { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 16px; }
+.pf-putin::before { content: '· '; }
+.pf-card { display: flex; flex-direction: column; padding: 16px 16px 12px; color: inherit; text-decoration: none; }
+.pf-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); }
+.pf-top { display: flex; align-items: center; gap: 9px; min-height: 26px; }
+.pf-name { flex: 1; font-size: 13.5px; font-weight: 580; }
+.pf-top .hide-sm { display: inline-flex; }
+.pf-card .stat-value { margin-top: 12px; }
+.pf-spark { margin-top: auto; padding-top: 12px; }
+.spark-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: spark-in 1100ms var(--ease) 120ms forwards; }
+@keyframes spark-in { to { stroke-dashoffset: 0; } }
+.spark-none { height: 100%; display: grid; place-items: center; font-size: 12px; color: var(--text-3); border-top: 1px dashed var(--border-strong); }
+
+@media (max-width: 1100px) {
+  .pf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plan-sum { gap: 8px 12px; }
+  .plan-value { font-size: 24px; }
+  .plan-result .plan-value { font-size: 30px; }
+}
+@media (max-width: 720px) {
+  .plan { grid-template-columns: minmax(0, 1fr); }
+  .plan-main { padding: 16px 16px 18px; }
+  /* On a phone the sum reads downwards, like a receipt: label left, figure right, the result under a line. */
+  .plan-sum { grid-template-columns: minmax(0, 1fr); gap: 0; margin: 10px 0 16px; }
+  .plan-op { display: none; }
+  .plan-term { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; padding: 10px 0; margin: 0; border-radius: 0; }
+  .plan-term:hover { background: none; }
+  .plan-term .stat-foot { grid-column: 1; margin-top: 2px; padding-left: 34px; }
+  .plan-term .plan-value { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; font-size: 19px; }
+  .plan-result { border-top: 1px solid var(--border-strong); margin-top: 4px; padding-top: 14px; }
+  .plan-result .plan-value { font-size: 24px; margin-top: 0; }
+  .plan-side { flex-direction: row; justify-content: flex-start; text-align: left; gap: 16px; padding: 14px 16px; border-left: 0; border-top: 1px solid var(--border); }
+  .invest-head { padding: 16px 16px 0; }
+  .invest-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+  .invest-figs .stat-value { font-size: 19px; }
+  .invest-chart { padding: 12px 10px 10px 4px; }
+  .pf-grid { gap: 12px; }
+  .pf-putin { flex-basis: 100%; }
+  .pf-putin::before { content: none; }
+  .pf-card .stat-foot { gap: 2px 8px; }
+  .pf-card { padding: 14px 14px 10px; }
+  .pf-card .stat-value { font-size: 19px; }
+}
+@media (max-width: 380px) { .pf-grid { grid-template-columns: minmax(0, 1fr); } }
+
 .goal-box { margin-top: auto; padding: 12px 14px; border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--border); }
 .cat-row { display: flex; align-items: center; gap: 8px; padding: 7px 8px; margin: 0 -8px; border-radius: var(--r-sm); font-size: 13.5px; }
 .cat-row:hover { background: var(--surface-2); }

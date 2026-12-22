@@ -4,7 +4,10 @@ import { Check, SlidersHorizontal } from 'lucide-react'
 import { getSavingsAccounts, setHomePortfolios } from '../lib/api'
 import { savingsType } from '../lib/categories'
 import { invalidate, useQuery } from '../lib/useQuery'
+import { monthShort } from '../lib/format'
 import { useApp } from '../context/AppContext'
+import { AreaSpark } from './charts'
+import { HOME_COLOR } from './HomeFigures'
 import { Amt, Delta, ErrorNote, Modal, Skeleton } from './ui'
 
 /** Choose which accounts Home shows by themselves. The totals always count every account. */
@@ -76,9 +79,12 @@ function ChooseDialog({ shown, limits, onClose }) {
   )
 }
 
+const trend = (account) => (account.history || []).map((p) => ({ label: monthShort(p.year, p.month), value: p.value }))
+
 /**
  * Home's row of single portfolios: up to three investments, each with its own return, and one
  * savings account. Which ones is the user's choice; until they choose, the largest are shown.
+ * Each card carries the account's own trend over the last year.
  */
 export default function HomePortfolios({ portfolios }) {
   const { fmt } = useApp()
@@ -94,30 +100,57 @@ export default function HomePortfolios({ portfolios }) {
         <h2 className="t-eyebrow">Your portfolios{more && !picked ? ' · the largest' : ''}</h2>
         <button className="btn btn-ghost btn-sm" onClick={() => setChoosing(true)}><SlidersHorizontal /> Choose</button>
       </div>
-      {investments.map((a) => {
-        const { Icon } = savingsType(a.account_type)
-        return (
-          <Link key={a.id} to="/savings" className="card card-pad card-link span-3 md-6 sm-6">
-            <div className="stat-label"><Icon size={14} /><span className="t-clip">{a.name}</span></div>
-            <Amt as="div" className="stat-value">{fmt.round(a.current_value)}</Amt>
-            <div className="stat-foot">
-              {a.net_invested > 0 ? <><Delta value={a.profit_loss_percentage} digits={1} /><Amt>{fmt.signed(a.profit_loss)}</Amt></> : 'Nothing put in yet'}
-            </div>
-            <div className="stat-foot" style={{ marginTop: 2 }}><Amt>{fmt.round(a.net_invested)}</Amt> put in</div>
-          </Link>
-        )
-      })}
-      {savings && (() => {
-        const { Icon, label } = savingsType(savings.account_type)
-        return (
-          <Link to="/savings" className="card card-pad card-link span-3 md-6 sm-6">
-            <div className="stat-label"><Icon size={14} /><span className="t-clip">{savings.name}</span></div>
-            <Amt as="div" className="stat-value">{fmt.round(savings.current_value)}</Amt>
-            <div className="stat-foot">{label}</div>
-            <div className="stat-foot" style={{ marginTop: 2 }}>{available.savings > 1 ? `1 of ${available.savings} savings accounts` : 'Your savings account'}</div>
-          </Link>
-        )
-      })()}
+      <div className="span-12 pf-grid" style={{ '--n': Math.max(2, investments.length + (savings ? 1 : 0)) }}>
+        {investments.map((a) => {
+          const { Icon } = savingsType(a.account_type)
+          return (
+            <Link key={a.id} to="/savings" className="card card-link pf-card">
+              <div className="pf-top">
+                <span className="plan-icon" style={{ '--tone': HOME_COLOR.investments }}><Icon /></span>
+                <span className="t-clip pf-name">{a.name}</span>
+                {a.net_invested > 0 && <span className="hide-sm"><Delta value={a.profit_loss_percentage} digits={1} /></span>}
+              </div>
+              <Amt as="div" className="stat-value">{fmt.round(a.current_value)}</Amt>
+              <div className="stat-foot">
+                {a.net_invested > 0
+                  ? (
+                    <>
+                      <Amt className={a.profit_loss < 0 ? 't-down' : 't-up'}>{fmt.signed(a.profit_loss)}</Amt>
+                      <span className="only-sm"><Delta value={a.profit_loss_percentage} digits={1} /></span>
+                      <span className="pf-putin"><Amt>{fmt.round(a.net_invested)}</Amt> put in</span>
+                    </>
+                  )
+                  : 'Nothing put in yet'}
+              </div>
+              <div className="pf-spark">
+                <AreaSpark
+                  points={trend(a)} color={HOME_COLOR.investments} format={fmt.round}
+                  ariaLabel={`${a.name}, worth month by month over the last year`}
+                />
+              </div>
+            </Link>
+          )
+        })}
+        {savings && (() => {
+          const { Icon, label } = savingsType(savings.account_type)
+          return (
+            <Link to="/savings" className="card card-link pf-card">
+              <div className="pf-top">
+                <span className="plan-icon" style={{ '--tone': HOME_COLOR.savings }}><Icon /></span>
+                <span className="t-clip pf-name">{savings.name}</span>
+              </div>
+              <Amt as="div" className="stat-value">{fmt.round(savings.current_value)}</Amt>
+              <div className="stat-foot">{label} · {available.savings > 1 ? `1 of ${available.savings} savings accounts` : 'your savings account'}</div>
+              <div className="pf-spark">
+                <AreaSpark
+                  points={trend(savings)} color={HOME_COLOR.savings} format={fmt.round}
+                  ariaLabel={`${savings.name}, balance month by month over the last year`}
+                />
+              </div>
+            </Link>
+          )
+        })()}
+      </div>
       {choosing && <ChooseDialog shown={portfolios} limits={limits} onClose={() => setChoosing(false)} />}
     </>
   )

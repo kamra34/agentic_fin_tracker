@@ -154,6 +154,57 @@ class OverviewService:
             })
         return points
 
+    def account_histories(self, account_ids: List[int], months: int = 12, today: Optional[date] = None) -> Dict[int, List[Dict[str, Any]]]:
+        """Month-end value of each of the given savings accounts, oldest first, by the same
+        rules as savings_history. Months before an account's first entry are left out."""
+        today = today or date.today()
+        if not account_ids:
+            return {}
+        txs = (
+            self.db.query(
+                SavingsTransaction.account_id,
+                SavingsTransaction.transaction_type,
+                SavingsTransaction.amount,
+                SavingsTransaction.transaction_date,
+            )
+            .filter(SavingsTransaction.account_id.in_(account_ids))
+            .order_by(SavingsTransaction.transaction_date.asc(), SavingsTransaction.id.asc())
+            .all()
+        )
+        by_account: Dict[int, list] = defaultdict(list)
+        for t in txs:
+            by_account[t.account_id].append(t)
+
+        result: Dict[int, List[Dict[str, Any]]] = {}
+        for aid in account_ids:
+            items = by_account.get(aid, [])
+            points: List[Dict[str, Any]] = []
+            if items:
+                has_value_update = any(t.transaction_type == "value_update" for t in items)
+                first = items[0].transaction_date.replace(day=1, hour=0, minute=0, second=0)
+                for back in range(months - 1, -1, -1):
+                    y, m = _shift_month(today.year, today.month, -back)
+                    month_end = datetime(y, m, monthrange(y, m)[1], 23, 59, 59)
+                    if month_end < first:
+                        continue
+                    cutoff = min(month_end, datetime.combine(today, datetime.max.time())) if back == 0 else month_end
+                    net_in = 0.0
+                    latest_value = None
+                    for t in items:
+                        if t.transaction_date > cutoff:
+                            break
+                        if t.transaction_type == "deposit":
+                            net_in += t.amount
+                        elif t.transaction_type == "withdrawal":
+                            net_in -= t.amount
+                        elif t.transaction_type == "value_update":
+                            latest_value = t.amount
+                    if latest_value is None:
+                        latest_value = net_in if has_value_update else 0.0
+                    points.append({"year": y, "month": m, "value": round(latest_value, 2), "invested": round(net_in, 2)})
+            result[aid] = points
+        return result
+
     # --------------------------------------------------------------- daily spend
 
     def daily_spend(self, user_id: int, days: int = 365, today: Optional[date] = None) -> List[Dict[str, Any]]:
@@ -314,6 +365,10 @@ class OverviewService:
         wealth_history = self.savings_history(user_id, months=24, today=today)
         try:
             wealth_portfolios = SavingsService.get_home_portfolios(self.db, user_id)
+            shown = wealth_portfolios["investments"] + ([wealth_portfolios["savings"]] if wealth_portfolios["savings"] else [])
+            histories = self.account_histories([c["id"] for c in shown], months=12, today=today)
+            for c in shown:
+                c["history"] = histories.get(c["id"], [])
         except Exception:
             # The totals above are what the home screen cannot do without; the single portfolios are extra.
             self.db.rollback()

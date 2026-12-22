@@ -96,6 +96,26 @@ export function Amt({ children, className = '', as: Tag = 'span', ...rest }) {
   return <Tag className={`amt ${className}`} {...rest}>{children}</Tag>
 }
 
+/** A number that runs up to its value when it first shows, and from the old value when it changes. */
+export function useCountUp(value, ms = 900) {
+  const [shown, setShown] = useState(value)
+  const from = useRef(0)
+  useEffect(() => {
+    if (!Number.isFinite(value) || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setShown(value); from.current = value; return undefined }
+    const start = from.current
+    const t0 = performance.now()
+    let id = requestAnimationFrame(function step(now) {
+      const k = Math.min(1, (now - t0) / ms)
+      const eased = 1 - (1 - k) ** 3
+      setShown(start + (value - start) * eased)
+      if (k < 1) id = requestAnimationFrame(step)
+      else from.current = value
+    })
+    return () => { cancelAnimationFrame(id); from.current = value }
+  }, [value, ms])
+  return shown
+}
+
 /**
  * Change indicator. `goodWhen` says which direction is good news: spending going down is
  * good, income going up is good. Direction is always shown by the arrow and sign as well

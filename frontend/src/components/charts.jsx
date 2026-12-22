@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 // Hand-drawn SVG charts sized to their container. Shared rules: one y-axis per chart,
 // hairline grid, 2px lines, bars capped at 24px with a rounded data end, a 2px surface
@@ -351,6 +351,93 @@ export function Sparkline({ values, width = 96, height = 28, color = 'var(--text
       <path d={d} fill="none" stroke={color} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
       <circle cx={px(clean.length - 1)} cy={py(clean[clean.length - 1])} r="3" fill={endColor} stroke="var(--surface)" strokeWidth="1.5" />
     </svg>
+  )
+}
+
+/**
+ * One bar split into the parts of a whole (income into bills and what is left; net worth
+ * into investments and savings). parts: [{ name, value, color }]. Parts are separated by a
+ * 2px gap, the bar draws itself in from the left, and every part has a hover readout.
+ */
+export function SplitBar({ parts, height = 12, format = String, ariaLabel }) {
+  const ref = useRef(null)
+  const { width } = useSize(ref)
+  const [hover, setHover] = useState(null)
+  const shown = parts.filter((p) => p.value > 0)
+  const total = shown.reduce((sum, p) => sum + p.value, 0)
+  if (!total) return <div className="split-track empty" style={{ height }} aria-hidden="true" />
+
+  let before = 0
+  const mids = shown.map((p) => { const mid = (before + p.value / 2) / total; before += p.value; return mid })
+  const share = (v) => `${Math.round((v / total) * 100)}%`
+  const tip = hover === null || !shown[hover] ? null : {
+    x: mids[hover] * width,
+    y: 0,
+    rows: [{ name: shown[hover].name, color: shown[hover].color, value: `${format(shown[hover].value)} · ${share(shown[hover].value)}` }],
+  }
+  return (
+    <div
+      className="chart chart-private" ref={ref} role="img"
+      aria-label={ariaLabel || shown.map((p) => `${p.name} ${format(p.value)}, ${share(p.value)}`).join('; ')}
+    >
+      <div className="split-track" style={{ height }}>
+        {shown.map((p, i) => (
+          <span
+            key={p.name} className="split-part" style={{ flexGrow: p.value, background: p.color, opacity: hover === null || hover === i ? 1 : 0.45 }}
+            onPointerEnter={() => setHover(i)} onPointerLeave={() => setHover(null)}
+          />
+        ))}
+      </div>
+      <Tip tip={tip} width={width} />
+    </div>
+  )
+}
+
+/**
+ * A small trend with a wash under it, for a card: no axes, the last point marked, and a
+ * readout of any point on hover. points: [{ label, value }], oldest first.
+ */
+export function AreaSpark({ points, color = 'var(--series-1)', height = 52, format = String, ariaLabel }) {
+  const ref = useRef(null)
+  const { width } = useSize(ref)
+  const [hover, setHover] = useState(null)
+  const id = useId().replace(/:/g, '')
+  const n = points.length
+  const values = points.map((p) => p.value)
+  const min = Math.min(...values)
+  const max = Math.max(...values)
+  const inset = 5
+  const x = (i) => (n <= 1 ? width / 2 : inset + (i / (n - 1)) * Math.max(width - inset * 2, 1))
+  const y = (v) => (max === min ? height / 2 : 6 + (1 - (v - min) / (max - min)) * (height - 12))
+  const line = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join('')
+
+  const onMove = (e) => {
+    const rect = ref.current.getBoundingClientRect()
+    setHover(Math.max(0, Math.min(n - 1, Math.round(((e.clientX - rect.left - inset) / Math.max(width - inset * 2, 1)) * (n - 1)))))
+  }
+  const at = hover ?? n - 1
+  const tip = hover === null ? null : { x: x(hover), y: y(points[hover].value), title: points[hover].label, rows: [{ name: 'Worth', color, value: format(points[hover].value) }] }
+
+  return (
+    <div className="chart chart-private" ref={ref} style={{ height }}>
+      {width > 0 && n >= 2 && (
+        <svg height={height} role="img" aria-label={ariaLabel} onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
+          <defs>
+            <linearGradient id={`wash-${id}`} x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stopColor={color} stopOpacity="0.3" />
+              <stop offset="1" stopColor={color} stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path d={`${line}L${x(n - 1).toFixed(1)},${height}L${x(0).toFixed(1)},${height}Z`} fill={`url(#wash-${id})`} />
+          <path className="spark-line" d={line} pathLength="1" fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+          {hover !== null && <line x1={x(at)} x2={x(at)} y1="0" y2={height} stroke="var(--axis)" strokeWidth="1" />}
+          <circle cx={x(at)} cy={y(points[at].value)} r="4" fill={color} stroke="var(--surface)" strokeWidth="2" />
+          <rect width={width} height={height} fill="transparent" />
+        </svg>
+      )}
+      {n < 2 && <div className="spark-none">No history yet</div>}
+      <Tip tip={tip} width={width} />
+    </div>
   )
 }
 
