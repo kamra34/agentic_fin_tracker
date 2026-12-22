@@ -312,6 +312,12 @@ class OverviewService:
         # ---- wealth
         wealth_summary = SavingsService.get_portfolio_summary(self.db, user_id)
         wealth_history = self.savings_history(user_id, months=24, today=today)
+        try:
+            wealth_portfolios = SavingsService.get_home_portfolios(self.db, user_id)
+        except Exception:
+            # The totals above are what the home screen cannot do without; the single portfolios are extra.
+            self.db.rollback()
+            wealth_portfolios = None
 
         # ---- health guide (last 3 complete months)
         full = [s for s in series[:-1] if s["income"] > 0 or s["expenses"] > 0][-3:]
@@ -396,7 +402,7 @@ class OverviewService:
                 "expense_total": round(recurring_expenses, 2),
                 "expense_count": len(expense_templates),
             },
-            "wealth": {"summary": wealth_summary, "history": wealth_history},
+            "wealth": {"summary": wealth_summary, "history": wealth_history, "portfolios": wealth_portfolios},
             "goals": {
                 "monthly_income_goal": user.monthly_income_goal,
                 "monthly_savings_goal": user.monthly_savings_goal,

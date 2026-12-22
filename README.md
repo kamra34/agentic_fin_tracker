@@ -118,6 +118,7 @@ agentic_fin_tracker/
 ### Frontend
 - React 18 with Vite, React Router, hand-built SVG charts
 - Home overview: what is left this month, spending pace, money health score, insights
+- Home also shows single portfolios beside the totals: up to three investments, each with its own value and return, and one savings account. "Choose" picks which (`PUT /api/savings/home`); until then the largest are shown
 - Month view: money flow, one-tap "paid", recurring bills and income, per-account and per-person totals, CSV export
 - Insights: trends, year-on-year per category, spending calendar, yearly cost of recurring bills
 - Wealth: net worth history, allocation, one-step value check-in

@@ -11,6 +11,7 @@ import { invalidate, useQuery } from '../lib/useQuery'
 import { useApp } from '../context/AppContext'
 import { ColumnChart, Donut, LineChart, Ring, Sparkline } from '../components/charts'
 import { useReferenceData } from '../components/ExpenseEditor'
+import HomePortfolios from '../components/HomePortfolios'
 import { useShell } from '../components/Shell'
 import { Amt, CardSkeleton, Delta, Empty, ErrorNote, useMedia } from '../components/ui'
 
@@ -194,6 +195,8 @@ export default function Home() {
             </div>
             <div className="stat-foot">{wealthChange !== null ? <Delta value={wealthChange} digits={1} label="vs last month" /> : 'Savings and investments'}</div>
           </Link>
+
+          <HomePortfolios portfolios={data.wealth.portfolios} />
 
           <h2 className="t-eyebrow span-12 kpi-heading">{monthLabel(m.year, m.month)}</h2>
           {/* ---- this month ---- */}

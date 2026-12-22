@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, Enum
+from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, Enum, UniqueConstraint
 from sqlalchemy.orm import relationship
 from datetime import datetime
 from app.core.database import Base
@@ -54,3 +54,18 @@ class SavingsTransaction(Base):
 
     # Relationships
     account = relationship("SavingsAccount", back_populates="transactions")
+
+
+class HomePortfolio(Base):
+    """
+    A savings or investment account the user chose to see by itself on the home screen.
+    At most three investments and one savings account per user (the service enforces it).
+    A table of its own, so that nothing about savings_accounts had to change.
+    """
+    __tablename__ = "home_portfolios"
+    __table_args__ = (UniqueConstraint("user_id", "savings_account_id", name="uq_home_portfolio"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    savings_account_id = Column(Integer, ForeignKey("savings_accounts.id", ondelete="CASCADE"), nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)

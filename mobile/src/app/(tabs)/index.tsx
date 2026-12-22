@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { CategoryBars, LineChart, PairedColumns, Ring } from "@/components/charts";
 import { Icon, type IconName } from "@/components/Icon";
+import { Portfolios } from "@/components/Portfolios";
 import { Card, CardTitle, Divider, Empty, HideAmountsButton, Notice, NUM, RoundButton, Screen, Skeleton, Stat, useMoney } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { loadOverview, updateExpense, type ExpenseLine, type Insight, type Overview } from "@/lib/data";
@@ -223,6 +224,7 @@ function Standing({ data }: { data: Overview }) {
           </View>
         </Card>
       ) : null}
+      {data.wealth.portfolios ? <Portfolios portfolios={data.wealth.portfolios} /> : null}
     </>
   );
 }

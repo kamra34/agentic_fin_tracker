@@ -202,6 +202,8 @@ export const deleteExpenseTemplate = (id) => del(`/api/expenses/templates/${id}`
 // ---- wealth
 
 export const getSavingsAccounts = () => get('/api/savings/accounts')
+// Which accounts Home shows by themselves: up to three investments and one savings account.
+export const setHomePortfolios = (data) => put('/api/savings/home', data)
 export const getSavingsHistory = (months = 24) => get(`/api/savings/history${qs({ months })}`)
 export const getSavingsTransactions = (accountId) => get(`/api/savings/accounts/${accountId}/transactions`)
 export const createSavingsAccount = (data) => post('/api/savings/accounts', data)

@@ -24,9 +24,10 @@ app = FastAPI(
 @app.on_event("startup")
 def create_assistant_tables():
     """
-    The assistant keeps its conversations and its model choices in three tables of its own.
-    Create them if this database does not have them yet. Nothing that already exists is
-    touched, and a failure here must not stop the rest of the app from starting.
+    The assistant keeps its conversations and its model choices in three tables of its own,
+    and the home screen keeps which portfolios it shows in one. Create them if this database
+    does not have them yet. Nothing that already exists is touched, and a failure here must
+    not stop the rest of the app from starting.
     """
     try:
         from app.core.database import Base, engine
@@ -36,11 +37,12 @@ def create_assistant_tables():
                 assistant_models.AssistantSetting.__table__,
                 assistant_models.ChatConversation.__table__,
                 assistant_models.ChatMessage.__table__,
+                savings_models.HomePortfolio.__table__,
             ],
             checkfirst=True,
         )
     except Exception as e:
-        logger.warning(f"could not create the assistant's tables: {e}")
+        logger.warning(f"could not create the assistant's and the home screen's tables: {e}")
 
 
 # Add validation error handler

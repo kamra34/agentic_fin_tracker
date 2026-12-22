@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import func
-from app.models.savings import SavingsAccount, SavingsTransaction
+from app.models.savings import HomePortfolio, SavingsAccount, SavingsTransaction
 from app.models.schemas import (
     SavingsAccountCreate,
     SavingsAccountUpdate,
@@ -81,6 +81,12 @@ class SavingsService:
         if not db_account:
             return False
 
+        # The home screen may be showing this account by itself.
+        try:
+            db.query(HomePortfolio).filter(HomePortfolio.savings_account_id == account_id).delete()
+        except Exception:
+            db.rollback()
+            db_account = SavingsService.get_account_by_id(db, account_id, user_id)
         db.delete(db_account)
         db.commit()
         return True
@@ -371,3 +377,91 @@ class SavingsService:
             "account_count": len(accounts),
             "accounts_by_type": accounts_by_type
         }
+
+    # ------------------------------------------------------------------ portfolios on the home screen
+
+    HOME_INVESTMENTS = 3
+    HOME_SAVINGS = 1
+
+    @staticmethod
+    def _chosen_for_home(db: Session, user_id: int) -> List[int]:
+        """Account ids the user chose for the home screen, in the order they were chosen."""
+        try:
+            rows = (
+                db.query(HomePortfolio.savings_account_id)
+                .filter(HomePortfolio.user_id == user_id)
+                .order_by(HomePortfolio.id)
+                .all()
+            )
+            return [r[0] for r in rows]
+        except Exception:
+            # The table is created at startup. Without it the home screen picks for itself.
+            db.rollback()
+            return []
+
+    @staticmethod
+    def get_home_portfolios(db: Session, user_id: int) -> dict:
+        """
+        The accounts the home screen shows by themselves, each with its own figures:
+        up to three investments (value, what was put in, return) and one savings account.
+        Until the user has chosen, the largest ones are shown.
+        """
+        accounts = SavingsService.get_accounts(db, user_id)
+        chosen = SavingsService._chosen_for_home(db, user_id)
+
+        def card(account: SavingsAccount) -> dict:
+            stats = SavingsService.calculate_account_stats(db, account.id, user_id)
+            return {
+                "id": account.id,
+                "name": account.name,
+                "account_type": account.account_type,
+                "current_value": stats["current_value"],
+                "net_invested": stats["net_invested"],
+                "profit_loss": stats["profit_loss"],
+                "profit_loss_percentage": stats["profit_loss_percentage"],
+            }
+
+        def pick(kind: List[SavingsAccount], limit: int):
+            by_id = {a.id: a for a in kind}
+            mine = [by_id[i] for i in chosen if i in by_id][:limit]
+            if mine:
+                return [card(a) for a in mine], True
+            cards = sorted((card(a) for a in kind), key=lambda c: c["current_value"], reverse=True)
+            return cards[:limit], False
+
+        investments, chose_investments = pick([a for a in accounts if a.is_investment], SavingsService.HOME_INVESTMENTS)
+        savings, chose_savings = pick([a for a in accounts if not a.is_investment], SavingsService.HOME_SAVINGS)
+        return {
+            "investments": investments,
+            "savings": savings[0] if savings else None,
+            "chosen": {"investments": chose_investments, "savings": chose_savings},
+            "available": {
+                "investments": sum(1 for a in accounts if a.is_investment),
+                "savings": sum(1 for a in accounts if not a.is_investment),
+            },
+            "limits": {"investments": SavingsService.HOME_INVESTMENTS, "savings": SavingsService.HOME_SAVINGS},
+        }
+
+    @staticmethod
+    def set_home_portfolios(db: Session, user_id: int, investment_ids: List[int], savings_id: Optional[int]) -> dict:
+        """Replace the user's choice. An empty choice goes back to showing the largest ones."""
+        investment_ids = list(dict.fromkeys(investment_ids))
+        if len(investment_ids) > SavingsService.HOME_INVESTMENTS:
+            raise HTTPException(status_code=400, detail=f"Choose at most {SavingsService.HOME_INVESTMENTS} investments")
+        accounts = {a.id: a for a in SavingsService.get_accounts(db, user_id)}
+        for account_id in investment_ids:
+            if account_id not in accounts:
+                raise HTTPException(status_code=404, detail="Savings account not found")
+            if not accounts[account_id].is_investment:
+                raise HTTPException(status_code=400, detail=f"{accounts[account_id].name} does not count as an investment")
+        if savings_id is not None:
+            if savings_id not in accounts:
+                raise HTTPException(status_code=404, detail="Savings account not found")
+            if accounts[savings_id].is_investment:
+                raise HTTPException(status_code=400, detail=f"{accounts[savings_id].name} counts as an investment, not as savings")
+
+        db.query(HomePortfolio).filter(HomePortfolio.user_id == user_id).delete()
+        for account_id in investment_ids + ([savings_id] if savings_id is not None else []):
+            db.add(HomePortfolio(user_id=user_id, savings_account_id=account_id))
+        db.commit()
+        return SavingsService.get_home_portfolios(db, user_id)

@@ -400,6 +400,12 @@ class SavingsTransactionResponse(SavingsTransactionBase):
         from_attributes = True
 
 
+class HomePortfolioChoice(BaseModel):
+    """Which accounts the home screen shows by themselves: up to three investments and one savings account."""
+    investment_ids: List[int] = Field(default_factory=list, max_length=3)
+    savings_id: Optional[int] = None
+
+
 # Savings Account with Stats
 class SavingsAccountWithStats(SavingsAccountResponse):
     total_deposits: float

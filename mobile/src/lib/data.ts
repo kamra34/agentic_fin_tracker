@@ -45,9 +45,22 @@ export type Overview = {
   wealth: {
     summary: { total_value: number; total_invested: number; total_profit_loss: number; profit_loss_percentage: number; total_buffer?: number; investment_value?: number; account_count: number };
     history: WealthPoint[];
+    /** The accounts Home shows by themselves. Missing from a server that does not have them yet. */
+    portfolios?: HomePortfolios | null;
   };
   health: { score: number; savings_rate: number | null; fixed_cost_ratio: number | null; buffer_months: number | null; parts: HealthPart[] };
   insights: Insight[];
+};
+
+export type Portfolio = { id: number; name: string; account_type: string; current_value: number; net_invested: number; profit_loss: number; profit_loss_percentage: number };
+
+/** Up to three investments and one savings account, each with its own figures. Until the user has chosen, the largest. */
+export type HomePortfolios = {
+  investments: Portfolio[];
+  savings: Portfolio | null;
+  chosen: { investments: boolean; savings: boolean };
+  available: { investments: number; savings: number };
+  limits: { investments: number; savings: number };
 };
 
 export type WealthPoint = { year: number; month: number; value: number; invested: number; investment_value: number; buffer: number };
@@ -176,6 +189,8 @@ export async function fillMonth(year: number, month: number): Promise<number> {
 }
 
 export const loadSavings = () => apiJson<SavingsAccount[]>("/api/savings/accounts");
+export const setHomePortfolios = (investmentIds: number[], savingsId: number | null) =>
+  apiJson<HomePortfolios>("/api/savings/home", { method: "PUT", json: { investment_ids: investmentIds, savings_id: savingsId } });
 export const loadWealthHistory = (months = 24) => apiJson<WealthPoint[]>(`/api/savings/history?months=${months}`);
 
 export const addSavingsTransaction = (input: { account_id: number; transaction_type: SavingsTransaction["transaction_type"]; amount: number; notes?: string | null }) =>

@@ -4,6 +4,7 @@ from typing import List
 from app.core.dependencies import get_db, get_current_user
 from app.models.user import User
 from app.models.schemas import (
+    HomePortfolioChoice,
     SavingsAccountCreate,
     SavingsAccountUpdate,
     SavingsAccountResponse,
@@ -26,6 +27,26 @@ def get_savings_history(
     """Month-end portfolio value and invested capital, oldest first."""
     from app.services.overview_service import OverviewService
     return OverviewService(db).savings_history(current_user.id, months=months)
+
+
+# The portfolios the home screen shows by themselves
+@router.get("/home")
+def get_home_portfolios(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """Up to three investments and one savings account, each with its own value and return."""
+    return SavingsService.get_home_portfolios(db, current_user.id)
+
+
+@router.put("/home")
+def set_home_portfolios(
+    choice: HomePortfolioChoice,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """Choose which accounts the home screen shows. An empty choice shows the largest ones."""
+    return SavingsService.set_home_portfolios(db, current_user.id, choice.investment_ids, choice.savings_id)
 
 
 # Savings Account Endpoints
