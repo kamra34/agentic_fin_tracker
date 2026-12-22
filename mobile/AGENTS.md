@@ -63,7 +63,7 @@ Four tabs, the assistant, Settings behind a gear, and one button:
 
 | Screen | File | What it shows |
 | --- | --- | --- |
-| Home | `src/app/(tabs)/index.tsx` | The standing figures first (monthly income, recurring bills and net monthly from the recurring plan; investments, savings, return and net worth in total), then single portfolios each with its own return (`src/components/Portfolios.tsx`), then left this month, bills still to pay (tap the circle to mark paid), spending pace, money health, categories, six months, insights |
+| Home | `src/app/(tabs)/index.tsx` | The standing figures first, each card drawn its own way (`src/components/HomeFigures.tsx`): the monthly sum (income, less recurring bills, is net monthly, with a bar of how income splits), then net worth with its trend and a bar of what it is made of (investments, savings, return, put in), then single portfolios each with its own return and trend (`src/components/Portfolios.tsx`), then left this month, bills still to pay (tap the circle to mark paid), spending pace, money health, categories, six months, insights |
 | Month | `src/app/(tabs)/month.tsx` | Any month, and above all its money flows: what has to be put on each account and what each person has left (tap a row for the items behind it). Then categories (folded away until tapped), every expense by day (tap to change), income (tap to change or remove, "Add income" for a one-off: `src/components/IncomeSheet.tsx`), "add recurring". Tap the title for the month picker (`src/components/MonthPicker.tsx`) |
 | Ask | `src/app/assistant.tsx` | The assistant: ask about your money, watch the team work, charts, saved chats. Opened from the middle of the tab bar; a screen of its own over the tabs, not a tab |
 | Wealth | `src/app/(tabs)/wealth.tsx` | Net worth, value over time, each savings account (tap to record a new value, a deposit or a withdrawal; from there also rename, change kind, delete), "New account" |
@@ -136,7 +136,14 @@ account, however many there are.
 - `Portfolios.tsx` draws the card and the "Choose" pop-up. A bar under each
   investment shows what was put in and, beside it, the gain (or inside it, the
   loss); all bars share one scale.
-- The totals card above it is untouched and always counts every account.
+- Each shown account carries `history` (month-end value over the last year);
+  the row draws it as a trend (`AreaSpark` in `charts.tsx`). An older server
+  sends none, and the row then shows the put-in-and-gained bar instead.
+- One colour per thing on Home, from `homeColors(theme)`: income, recurring
+  bills, investments, savings. Marks only; words stay in the text colours.
+- With amounts hidden the trends are not drawn (their shape gives the figures
+  away); the split bars stay, like percentages do.
+- The net worth card above it always counts every account.
 - An older server sends no `portfolios`; the card is then left out.
 
 ### Adding an expense

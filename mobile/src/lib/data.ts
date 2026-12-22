@@ -52,7 +52,17 @@ export type Overview = {
   insights: Insight[];
 };
 
-export type Portfolio = { id: number; name: string; account_type: string; current_value: number; net_invested: number; profit_loss: number; profit_loss_percentage: number };
+export type Portfolio = {
+  id: number;
+  name: string;
+  account_type: string;
+  current_value: number;
+  net_invested: number;
+  profit_loss: number;
+  profit_loss_percentage: number;
+  /** Month-end value over the last year, oldest first. An older server sends none. */
+  history?: { year: number; month: number; value: number; invested: number }[];
+};
 
 /** Up to three investments and one savings account, each with its own figures. Until the user has chosen, the largest. */
 export type HomePortfolios = {

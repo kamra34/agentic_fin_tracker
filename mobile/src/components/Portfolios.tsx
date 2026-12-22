@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { NATIVE } from "@/components/assistant/Orb";
+import { AreaSpark } from "@/components/charts";
+import { homeColors } from "@/components/HomeFigures";
 import { Icon } from "@/components/Icon";
 import { savingsTypeName } from "@/components/SavingsAccountForm";
 import { Popup, PopupActions, PopupTitle } from "@/components/Sheet";
@@ -15,8 +17,10 @@ import { dataChanged, useLoad } from "@/lib/useLoad";
 /**
  * Home's single portfolios: up to three investments, each with its own value,
  * return and what was put in, and one savings account. Which ones is the
- * user's choice ("Choose"); until they choose, the largest are shown. The
- * totals in the card above always count every account.
+ * user's choice ("Choose"); until they choose, the largest are shown. Each has
+ * its own trend over the last year (or, from an older server that sends no
+ * history, a bar of what was put in and gained). The totals in the card above
+ * always count every account.
  */
 export function Portfolios({ portfolios }: { portfolios: HomePortfolios }) {
   const theme = useTheme();
@@ -65,6 +69,7 @@ function Investment({ item, scale, index, theme }: { item: Portfolio; scale: num
   const hasReturn = item.net_invested > 0;
   const tone = up ? theme.up : theme.down;
   const result = hasReturn ? `${money.signed(item.profit_loss)} · ${signedPercent(item.profit_loss_percentage, 1)}` : "Nothing put in yet";
+  const trend = (item.history ?? []).map((point) => point.value);
   return (
     <View accessible accessibilityLabel={`${item.name}: ${money.round(item.current_value)}. ${hasReturn ? `Return ${result}. ` : ""}${money.round(item.net_invested)} put in.`} style={styles.row}>
       <View style={styles.line}>
@@ -83,7 +88,13 @@ function Investment({ item, scale, index, theme }: { item: Portfolio; scale: num
           {result}
         </Text>
       </View>
-      <ReturnBar item={item} scale={scale} delay={index * 90} theme={theme} />
+      {trend.length > 1 && !money.hidden ? (
+        <View style={{ marginTop: 8 }}>
+          <AreaSpark values={trend} color={homeColors(theme).investments} height={38} label={`${item.name}, worth month by month over the last year`} />
+        </View>
+      ) : (
+        <ReturnBar item={item} scale={scale} delay={index * 90} theme={theme} />
+      )}
     </View>
   );
 }
@@ -118,6 +129,7 @@ function ReturnBar({ item, scale, delay, theme }: { item: Portfolio; scale: numb
 function Savings({ item, of, theme }: { item: Portfolio; of: number; theme: Theme }) {
   const money = useMoney();
   const under = of > 1 ? `${savingsTypeName(item.account_type)} · 1 of ${of} savings accounts` : savingsTypeName(item.account_type);
+  const trend = (item.history ?? []).map((point) => point.value);
   return (
     <View accessible accessibilityLabel={`${item.name}: ${money.round(item.current_value)}. ${under}.`} style={styles.row}>
       <View style={styles.line}>
@@ -131,6 +143,11 @@ function Savings({ item, of, theme }: { item: Portfolio; of: number; theme: Them
       <Text numberOfLines={1} style={{ color: theme.text2, fontSize: 13, lineHeight: 18 }}>
         {under}
       </Text>
+      {trend.length > 1 && !money.hidden ? (
+        <View style={{ marginTop: 8 }}>
+          <AreaSpark values={trend} color={homeColors(theme).savings} height={38} label={`${item.name}, balance month by month over the last year`} />
+        </View>
+      ) : null}
     </View>
   );
 }

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { CategoryBars, LineChart, PairedColumns, Ring } from "@/components/charts";
+import { MonthlyPlan, NetWorthCard } from "@/components/HomeFigures";
 import { Icon, type IconName } from "@/components/Icon";
 import { Portfolios } from "@/components/Portfolios";
 import { Card, CardTitle, Divider, Empty, HideAmountsButton, Notice, NUM, RoundButton, Screen, Skeleton, Stat, useMoney } from "@/components/ui";
@@ -196,34 +197,12 @@ function SetupLink({ label, tab }: { label: string; tab: "bills" | "income" }) {
  * the savings and investments are worth in total.
  */
 function Standing({ data }: { data: Overview }) {
-  const money = useMoney();
-  const r = data.recurring;
-  const w = data.wealth.summary;
-  const net = r.income_total - r.expense_total;
   return (
     <>
-      <Card>
-        <CardTitle note="From recurring income and bills">Every month</CardTitle>
-        <View style={styles.standing}>
-          <Stat label="Monthly income" value={money.round(r.income_total)} detail={`${r.income_count} ${r.income_count === 1 ? "source" : "sources"}`} />
-          <Stat label="Recurring bills" value={money.round(r.expense_total)} detail={`${r.expense_count} a month`} />
-          <Stat label="Net monthly" value={money.round(net)} tone={net < 0 ? "down" : undefined} detail="After bills" />
-        </View>
+      <MonthlyPlan data={data}>
         <SetupLink label="Change recurring bills and income" tab="bills" />
-      </Card>
-      {w.account_count > 0 ? (
-        <Card>
-          <CardTitle note="In total">Savings and investments</CardTitle>
-          <View style={styles.standing}>
-            <Stat label="Investments" value={money.round(w.investment_value ?? 0)} detail={w.total_invested > 0 ? `${money.round(w.total_invested)} put in` : undefined} />
-            <Stat label="Savings" value={money.round(w.total_buffer ?? 0)} detail={data.health.buffer_months === null ? undefined : `${data.health.buffer_months} months of spending`} />
-          </View>
-          <View style={[styles.standing, { marginTop: 14 }]}>
-            <Stat label="Investment return" value={money.signed(w.total_profit_loss)} tone={w.total_profit_loss >= 0 ? "up" : "down"} detail={signedPercent(w.profit_loss_percentage, 1)} />
-            <Stat label="Net worth" value={money.round(w.total_value)} />
-          </View>
-        </Card>
-      ) : null}
+      </MonthlyPlan>
+      {data.wealth.summary.account_count > 0 ? <NetWorthCard data={data} /> : null}
       {data.wealth.portfolios ? <Portfolios portfolios={data.wealth.portfolios} /> : null}
     </>
   );

@@ -1,6 +1,7 @@
-import { useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View, type GestureResponderEvent } from "react-native";
-import Svg, { Circle, G, Line, Path, Rect } from "react-native-svg";
+import { useEffect, useId, useState, type ReactNode } from "react";
+import { Animated, Easing, Pressable, StyleSheet, Text, View, type GestureResponderEvent } from "react-native";
+import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Rect, Stop } from "react-native-svg";
+import { NATIVE } from "@/components/assistant/Orb";
 import { NUM } from "@/components/ui";
 import { useTheme } from "@/lib/theme";
 
@@ -20,6 +21,74 @@ function useWidth(): [number, (event: { nativeEvent: { layout: { width: number }
 function barPath(x: number, y: number, width: number, height: number, radius: number): string {
   const r = Math.min(radius, width / 2, height);
   return `M${x} ${y + height}V${y + r}Q${x} ${y} ${x + r} ${y}H${x + width - r}Q${x + width} ${y} ${x + width} ${y + r}V${y + height}Z`;
+}
+
+/**
+ * A small trend with a wash under it, for a card or a row: no axes, the last
+ * point marked. It draws itself in from the left. The figures it stands for are
+ * written beside it, so it needs no readout of its own; `label` says in words
+ * what it shows.
+ */
+export function AreaSpark({ values, color, height = 40, label }: { values: number[]; color: string; height?: number; label: string }) {
+  const theme = useTheme();
+  const [width, onLayout] = useWidth();
+  const id = `wash${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  const [drawn] = useState(() => new Animated.Value(0));
+  const ready = width > 0 && values.length >= 2;
+  useEffect(() => {
+    // The width is animated, which the native driver cannot do.
+    if (ready) Animated.timing(drawn, { toValue: 1, duration: 800, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, [drawn, ready]);
+
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const inset = 5;
+  const x = (index: number) => inset + (index * (width - inset * 2)) / Math.max(1, values.length - 1);
+  const y = (value: number) => (max === min ? height / 2 : 6 + (1 - (value - min) / (max - min)) * (height - 12));
+  const line = values.map((value, index) => `${index ? "L" : "M"}${x(index).toFixed(1)} ${y(value).toFixed(1)}`).join("");
+  const last = values.length - 1;
+
+  return (
+    <View onLayout={onLayout} style={{ height }} accessible accessibilityRole="image" accessibilityLabel={label}>
+      {ready ? (
+        <Animated.View style={{ height, overflow: "hidden", width: drawn.interpolate({ inputRange: [0, 1], outputRange: [0, width] }) }}>
+          <Svg width={width} height={height}>
+            <Defs>
+              <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor={color} stopOpacity={0.3} />
+                <Stop offset="1" stopColor={color} stopOpacity={0} />
+              </LinearGradient>
+            </Defs>
+            <Path d={`${line}L${x(last).toFixed(1)} ${height}L${x(0).toFixed(1)} ${height}Z`} fill={`url(#${id})`} />
+            <Path d={line} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+            <Circle cx={x(last)} cy={y(values[last])} r={4} fill={color} stroke={theme.surface} strokeWidth={2} />
+          </Svg>
+        </Animated.View>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * One bar split into the parts of a whole, with a 2px gap between parts. It
+ * grows in from the left. The parts are named in the legend or rows beside it.
+ */
+export function PartsBar({ parts, height = 12, label }: { parts: { key: string; value: number; color: string }[]; height?: number; label: string }) {
+  const theme = useTheme();
+  const [grown] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    Animated.timing(grown, { toValue: 1, duration: 750, easing: Easing.out(Easing.cubic), useNativeDriver: NATIVE }).start();
+  }, [grown]);
+  const shown = parts.filter((part) => part.value > 0);
+  return (
+    <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ height, borderRadius: height / 2, overflow: "hidden", backgroundColor: theme.surface2 }}>
+      <Animated.View style={{ flex: 1, flexDirection: "row", gap: 2, transformOrigin: "left", transform: [{ scaleX: grown }] }}>
+        {shown.map((part) => (
+          <View key={part.key} style={{ flex: part.value, minWidth: 4, backgroundColor: part.color }} />
+        ))}
+      </Animated.View>
+    </View>
+  );
 }
 
 /** The legend line of a chart: a mark and a name per series, with its figure when a point is picked. */
